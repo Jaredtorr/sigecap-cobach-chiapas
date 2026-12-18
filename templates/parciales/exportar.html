@@ -1,0 +1,6 @@
+{% if puede_exportar %}
+<div class="btn-group">
+  <a class="btn btn-outline-success btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}formato=excel"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+  <a class="btn btn-outline-danger btn-sm" href="?{% if querystring %}{{ querystring }}&{% endif %}formato=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a>
+</div>
+{% endif %}

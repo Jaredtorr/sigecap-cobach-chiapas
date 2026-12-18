@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load humanize %}{% block titulo %}Respaldos{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Respaldos de información</h1><p>Copias de seguridad de la base de datos. Se recomienda generarlas periódicamente y guardarlas fuera del servidor.</p></div>
+  <form method="post">{% csrf_token %}<button class="btn btn-primary"><i class="bi bi-database-down"></i> Generar respaldo ahora</button></form></div>
+<div class="alert alert-light border small"><i class="bi bi-info-circle me-1"></i>Carpeta: <code>{{ carpeta }}</code>. Para respaldos automáticos programa el comando <code>python manage.py respaldar</code> (cron en Linux o el Programador de tareas en Windows). El manual de administración explica cómo restaurar.</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+<thead><tr><th>Archivo</th><th>Tipo</th><th>Tamaño</th><th>Fecha</th><th></th></tr></thead><tbody>
+{% for r in respaldos %}<tr><td class="fw-semibold"><i class="bi bi-file-earmark-zip text-primary me-1"></i>{{ r.nombre }}</td><td class="small">{% if ".sql" in r.nombre %}SQL (mysqldump){% else %}JSON (Django){% endif %}</td><td class="small">{{ r.tamano|filesizeformat }}</td><td class="small">{{ r.fecha|date:"d/m/Y H:i" }}</td>
+<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'core:respaldo_descargar' r.nombre %}"><i class="bi bi-download"></i> Descargar</a></td></tr>
+{% empty %}<tr><td colspan="5"><div class="vacio"><i class="bi bi-database"></i>Aún no hay respaldos.</div></td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

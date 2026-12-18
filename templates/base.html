@@ -1,0 +1,87 @@
+{% load static %}<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Inicio{% endblock %} · {{ SISTEMA_NOMBRE }}</title>
+  <link rel="icon" href="{% static 'img/logo-cobach-azul.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/sigecap.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+{% with seccion=request.resolver_match.namespace url=request.resolver_match.url_name %}
+<nav class="sidebar patron-rombos" id="sidebar">
+  <a class="marca" href="{% url 'core:panel' %}">
+    <img src="{% static 'img/logo-cobach.png' %}" alt="COBACH">
+    <span><small>COLEGIO DE BACHILLERES DE CHIAPAS</small><strong>SIGECAP</strong><small>Cuentas y Capacitación</small></span>
+  </a>
+  <div class="flex-grow-1 overflow-auto pb-2">
+    <div class="nav-seccion">General</div>
+    <a class="nav-link {% if seccion == 'core' and url == 'panel' %}activo{% endif %}" href="{% url 'core:panel' %}"><i class="bi bi-grid-1x2"></i> Panel principal</a>
+
+    <div class="nav-seccion">Cuentas institucionales</div>
+    <a class="nav-link {% if seccion == 'correos' %}activo{% endif %}" href="{% url 'correos:lista' %}"><i class="bi bi-envelope-paper"></i> Solicitudes de correo</a>
+    <a class="nav-link {% if seccion == 'personal' and url != 'catalogos' and url != 'zona_nueva' and url != 'zona_editar' and url != 'centro_nuevo' and url != 'centro_editar' %}activo{% endif %}" href="{% url 'personal:lista' %}"><i class="bi bi-people"></i> Padrón de personal</a>
+
+    <div class="nav-seccion">Capacitación</div>
+    <a class="nav-link {% if seccion == 'capacitacion' and url != 'constancias' %}activo{% endif %}" href="{% url 'capacitacion:lista' %}"><i class="bi bi-mortarboard"></i> Cursos y asistencia</a>
+    <a class="nav-link {% if seccion == 'capacitacion' and url == 'constancias' %}activo{% endif %}" href="{% url 'capacitacion:constancias' %}"><i class="bi bi-award"></i> Constancias</a>
+
+    <div class="nav-seccion">Información</div>
+    <a class="nav-link {% if seccion == 'reportes' %}activo{% endif %}" href="{% url 'reportes:panel' %}"><i class="bi bi-bar-chart-line"></i> Reportes y estadísticas</a>
+    <a class="nav-link {% if url == 'catalogos' or url == 'zona_nueva' or url == 'zona_editar' or url == 'centro_nuevo' or url == 'centro_editar' %}activo{% endif %}" href="{% url 'personal:catalogos' %}"><i class="bi bi-buildings"></i> Centros y zonas</a>
+
+    {% if puede_administrar %}
+    <div class="nav-seccion">Administración</div>
+    <a class="nav-link {% if url == 'usuarios' or url == 'usuario_nuevo' or url == 'usuario_editar' %}activo{% endif %}" href="{% url 'core:usuarios' %}"><i class="bi bi-person-gear"></i> Usuarios del sistema</a>
+    <a class="nav-link {% if url == 'bitacora' %}activo{% endif %}" href="{% url 'core:bitacora' %}"><i class="bi bi-journal-text"></i> Bitácora</a>
+    <a class="nav-link {% if url == 'respaldos' %}activo{% endif %}" href="{% url 'core:respaldos' %}"><i class="bi bi-database-down"></i> Respaldos</a>
+    {% endif %}
+  </div>
+  <div class="pie">Dirección de Tecnologías e Innovación Educativa<br>Depto. de Tecnologías Educativas y Procesos Digitales</div>
+</nav>
+{% endwith %}
+
+<div class="contenido">
+  <header class="barra-superior d-flex align-items-center gap-3">
+    <button class="btn btn-sm btn-outline-secondary d-lg-none" type="button" onclick="document.getElementById('sidebar').classList.toggle('abierta')" aria-label="Menú"><i class="bi bi-list"></i></button>
+    <div class="fw-semibold text-secondary d-none d-md-block small">{{ SISTEMA_DESCRIPCION }}</div>
+    <div class="ms-auto dropdown">
+      <button class="btn btn-light border-0 d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+        <span class="avatar">{{ user.first_name|first|default:user.username|first|upper }}{{ user.last_name|first|upper }}</span>
+        <span class="text-start lh-sm d-none d-sm-block">
+          <span class="d-block fw-semibold small">{{ user.get_full_name|default:user.username }}</span>
+          <span class="d-block text-secondary" style="font-size:.72rem">{{ rol_usuario|default:"Sin rol" }}</span>
+        </span>
+        <i class="bi bi-chevron-down small text-secondary"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+        <li><a class="dropdown-item" href="{% url 'core:password_cambiar' %}"><i class="bi bi-key me-2"></i>Cambiar contraseña</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li><form method="post" action="{% url 'core:logout' %}">{% csrf_token %}<button class="dropdown-item text-danger"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button></form></li>
+      </ul>
+    </div>
+  </header>
+
+  <main class="pagina">
+    {% for m in messages %}
+      <div class="alert alert-{{ m.tags }} alert-dismissible fade show d-flex align-items-start gap-2" role="alert">
+        <i class="bi {% if m.tags == 'success' %}bi-check-circle{% elif m.tags == 'danger' %}bi-x-circle{% elif m.tags == 'warning' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %} mt-1"></i>
+        <div>{{ m }}</div><button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+      </div>
+    {% endfor %}
+    {% block contenido %}{% endblock %}
+  </main>
+  <footer class="px-4 py-3 small text-secondary border-top bg-white d-flex flex-wrap justify-content-between gap-2">
+    <span>© {% now "Y" %} Colegio de Bachilleres de Chiapas · {{ SISTEMA_NOMBRE }}</span>
+    <span>Los datos personales se tratan conforme a la LPDPPSOCHIS.</span>
+  </footer>
+</div>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

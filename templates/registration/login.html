@@ -1,0 +1,46 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iniciar sesión · {{ SISTEMA_NOMBRE }}</title>
+<link rel="icon" href="{% static 'img/logo-cobach-azul.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+<link rel="stylesheet" href="{% static 'css/sigecap.css' %}"></head>
+<body>
+<div class="row g-0">
+  <div class="col-lg-6 patron-rombos login-lado d-none d-lg-flex flex-column justify-content-between p-5">
+    <div class="d-flex align-items-center gap-3"><img src="{% static 'img/logo-cobach.png' %}" alt="COBACH" style="height:70px">
+      <div><div class="small" style="letter-spacing:.08em">COLEGIO DE</div><div class="h4 fw-bold mb-0">BACHILLERES DE CHIAPAS</div></div></div>
+    <div>
+      <h1 class="display-6 fw-bold">SIGECAP-COBACH</h1>
+      <p class="lead opacity-75">Sistema Integral de Gestión de Cuentas Institucionales y Capacitación del Personal.</p>
+      <ul class="list-unstyled opacity-75 mt-4">
+        <li class="mb-2"><i class="bi bi-envelope-check me-2"></i>Solicitudes y padrón de correos institucionales</li>
+        <li class="mb-2"><i class="bi bi-mortarboard me-2"></i>Cursos, participantes y control de asistencia</li>
+        <li class="mb-2"><i class="bi bi-award me-2"></i>Constancias con folio único y verificación QR</li>
+        <li><i class="bi bi-bar-chart-line me-2"></i>Reportes por centro, zona, género y tipo de personal</li>
+      </ul>
+    </div>
+    <div class="small opacity-50">Dirección de Tecnologías e Innovación Educativa</div>
+  </div>
+  <div class="col-lg-6 d-flex align-items-center justify-content-center patron-rombos-claro" style="min-height:100vh">
+    <div class="login-form w-100 p-4">
+      <img src="{% static 'img/logo-cobach-azul.png' %}" alt="COBACH" style="height:64px" class="mb-3 d-lg-none">
+      <h2 class="fw-bold mb-1">Iniciar sesión</h2>
+      <p class="text-secondary mb-4">Ingresa con la cuenta que te asignó el administrador del sistema.</p>
+      {% for m in messages %}<div class="alert alert-{{ m.tags }} py-2">{{ m }}</div>{% endfor %}
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}{{ e }}{% endfor %}</div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="id_username">Usuario</label>
+          <div class="input-group"><span class="input-group-text"><i class="bi bi-person"></i></span>{{ form.username }}</div></div>
+        <div class="mb-4"><label class="form-label" for="id_password">Contraseña</label>
+          <div class="input-group"><span class="input-group-text"><i class="bi bi-lock"></i></span>{{ form.password }}</div></div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <button class="btn btn-primary w-100 py-2 fw-semibold">Entrar</button>
+      </form>
+      <hr class="my-4">
+      <a href="{% url 'verificar' %}" class="d-flex align-items-center gap-2 text-decoration-none"><i class="bi bi-qr-code-scan fs-4"></i><span><strong>¿Recibiste una constancia?</strong><br><span class="small text-secondary">Verifica su autenticidad por folio sin iniciar sesión.</span></span></a>
+    </div>
+  </div>
+</div>
+</body></html>

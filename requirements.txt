@@ -1,0 +1,6 @@
+# SIGECAP-COBACH · dependencias de Python
+Django>=5.1,<5.3        # Desarrollo del sistema web y administración
+PyMySQL>=1.1            # Conexión a MySQL / MariaDB (XAMPP)
+reportlab>=4.2          # Generación de constancias y reportes en PDF
+openpyxl>=3.1           # Exportación a Excel
+pandas>=2.2             # Procesamiento de reportes estadísticos

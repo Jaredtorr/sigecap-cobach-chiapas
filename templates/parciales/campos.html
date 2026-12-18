@@ -1,0 +1,17 @@
+{# Dibuja los campos de un formulario con Bootstrap. Uso: include "parciales/campos.html" with form=form columnas="col-md-6" #}
+{% if form.non_field_errors %}<div class="alert alert-danger py-2">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+<div class="row g-3">
+{% for field in form.visible_fields %}
+  <div class="{% if field.field.widget.input_type == 'checkbox' %}col-12{% elif field.name in anchos_completos %}col-12{% else %}{{ columnas|default:'col-md-6' }}{% endif %}">
+    {% if field.field.widget.input_type == 'checkbox' and not field.field.choices %}
+      <div class="form-check form-switch mt-1">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+    {% else %}
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}</label>
+      {{ field }}
+    {% endif %}
+    {% if field.help_text %}<div class="form-text">{{ field.help_text|safe }}</div>{% endif %}
+    {% if field.errors %}<ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+{% endfor %}
+</div>
+{% for h in form.hidden_fields %}{{ h }}{% endfor %}

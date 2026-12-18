@@ -1,0 +1,33 @@
+{% extends "base.html" %}{% load humanize %}{% block titulo %}Panel principal{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Hola, {{ user.first_name|default:user.username }}</h1><p>Resumen general del sistema al {% now "j \d\e F \d\e Y" %}.</p></div>
+  {% if puede_editar %}<div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'correos:nueva' %}"><i class="bi bi-plus-lg"></i> Solicitud de correo</a><a class="btn btn-primary" href="{% url 'capacitacion:nuevo' %}"><i class="bi bi-plus-lg"></i> Nuevo curso</a></div>{% endif %}
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="icono i-azul"><i class="bi bi-people"></i></div><div><div class="valor">{{ total_personal|intcomma }}</div><div class="etiqueta">Personal activo registrado</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="icono i-verde"><i class="bi bi-envelope-check"></i></div><div><div class="valor">{{ con_correo|intcomma }}</div><div class="etiqueta">Con correo institucional</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="icono i-ambar"><i class="bi bi-hourglass-split"></i></div><div><div class="valor">{{ solicitudes.pendientes|add:solicitudes.en_proceso }}</div><div class="etiqueta">Solicitudes por atender</div></div></div></div>
+  <div class="col-sm-6 col-xl-3"><div class="kpi"><div class="icono i-rosa"><i class="bi bi-award"></i></div><div><div class="valor">{{ total_constancias|intcomma }}</div><div class="etiqueta">Constancias emitidas</div></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3"><a class="card modulo p-3" href="{% url 'correos:lista' %}"><div class="icono i-azul rounded-3 d-inline-grid p-2 mb-2" style="width:42px"><i class="bi bi-envelope-paper fs-5"></i></div><div class="fw-bold">Cuentas institucionales</div><div class="small text-secondary">Solicitudes de alta, reactivación, restablecimiento y baja.</div></a></div>
+  <div class="col-md-6 col-xl-3"><a class="card modulo p-3" href="{% url 'capacitacion:lista' %}"><div class="icono i-cielo rounded-3 d-inline-grid p-2 mb-2" style="width:42px"><i class="bi bi-mortarboard fs-5"></i></div><div class="fw-bold">Capacitaciones</div><div class="small text-secondary">{{ cursos_activos }} curso(s) vigente(s) · {{ total_inscripciones|intcomma }} inscripciones.</div></a></div>
+  <div class="col-md-6 col-xl-3"><a class="card modulo p-3" href="{% url 'capacitacion:constancias' %}"><div class="icono i-rosa rounded-3 d-inline-grid p-2 mb-2" style="width:42px"><i class="bi bi-award fs-5"></i></div><div class="fw-bold">Constancias</div><div class="small text-secondary">Consulta, descarga y verificación con código QR.</div></a></div>
+  <div class="col-md-6 col-xl-3"><a class="card modulo p-3" href="{% url 'reportes:panel' %}"><div class="icono i-verde rounded-3 d-inline-grid p-2 mb-2" style="width:42px"><i class="bi bi-bar-chart-line fs-5"></i></div><div class="fw-bold">Reportes y estadísticas</div><div class="small text-secondary">Por centro, zona, género y tipo de personal.</div></a></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex justify-content-between">Últimas solicitudes de correo <a class="small fw-normal" href="{% url 'correos:lista' %}">Ver todas</a></div>
+    {% if ultimas_solicitudes %}<div class="table-responsive"><table class="table table-hover"><tbody>
+    {% for s in ultimas_solicitudes %}<tr><td><a class="fw-semibold text-decoration-none" href="{% url 'correos:detalle' s.pk %}">{{ s.folio }}</a><div class="small text-secondary">{{ s.trabajador.nombre_completo }}</div></td><td class="small">{{ s.get_tipo_display }}</td><td class="text-end"><span class="estado estado-{{ s.estado }}">{{ s.get_estado_display }}</span></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="vacio"><i class="bi bi-inbox"></i>Aún no hay solicitudes registradas.</div>{% endif %}
+  </div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex justify-content-between">Cursos próximos y en curso <a class="small fw-normal" href="{% url 'capacitacion:lista' %}">Ver todos</a></div>
+    {% if proximos_cursos %}<div class="table-responsive"><table class="table table-hover"><tbody>
+    {% for c in proximos_cursos %}<tr><td><a class="fw-semibold text-decoration-none" href="{% url 'capacitacion:detalle' c.pk %}">{{ c.nombre }}</a><div class="small text-secondary">{{ c.clave }} · {{ c.periodo }}</div></td><td class="small">{{ c.get_modalidad_display }}</td><td class="text-end"><span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<div class="vacio"><i class="bi bi-calendar2-week"></i>No hay cursos programados.</div>{% endif %}
+  </div></div>
+</div>
+{% endblock %}

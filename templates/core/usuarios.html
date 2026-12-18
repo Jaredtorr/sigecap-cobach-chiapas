@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% block titulo %}Usuarios del sistema{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Usuarios del sistema</h1><p>Cuentas de acceso a SIGECAP y su rol.</p></div><a class="btn btn-primary" href="{% url 'core:usuario_nuevo' %}"><i class="bi bi-person-plus"></i> Nuevo usuario</a></div>
+<div class="row g-3 mb-3">{% for r in roles %}<div class="col-md-4"><div class="card p-3 h-100"><div class="fw-bold mb-1"><i class="bi bi-shield-check text-primary me-1"></i>{{ r.0 }}</div><div class="small text-secondary">{{ r.1 }}</div></div></div>{% endfor %}</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+<thead><tr><th>Usuario</th><th>Nombre</th><th>Área</th><th>Rol</th><th>Estado</th><th>Último acceso</th><th></th></tr></thead><tbody>
+{% for u in usuarios %}<tr>
+  <td class="fw-semibold">{{ u.username }}{% if u == user %} <span class="badge text-bg-light border">tú</span>{% endif %}</td>
+  <td>{{ u.get_full_name|default:"—" }}<div class="small text-secondary">{{ u.email }}</div></td>
+  <td class="small">{{ u.perfil.area|default:"—" }}</td>
+  <td><span class="badge rounded-pill {% if u.rol == 'Administrador' %}text-bg-primary{% elif u.rol == 'Operador' %}text-bg-info{% else %}text-bg-secondary{% endif %}">{{ u.rol }}</span></td>
+  <td>{% if u.is_active %}<span class="text-success small"><i class="bi bi-check-circle"></i> Activo</span>{% else %}<span class="text-secondary small"><i class="bi bi-slash-circle"></i> Inactivo</span>{% endif %}</td>
+  <td class="small">{{ u.last_login|date:"d/m/Y H:i"|default:"Nunca" }}</td>
+  <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'core:usuario_editar' u.pk %}"><i class="bi bi-pencil"></i> Editar</a></td>
+</tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

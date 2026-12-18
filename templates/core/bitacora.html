@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titulo %}Bitácora{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Bitácora de operaciones</h1><p>Registro de accesos, altas, cambios, exportaciones y descargas.</p></div>
+  <form class="d-flex gap-2" method="get"><input class="form-control" name="q" value="{{ request.GET.q }}" placeholder="Buscar usuario, acción o detalle"><button class="btn btn-outline-primary"><i class="bi bi-search"></i></button></form></div>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover">
+<thead><tr><th>Fecha</th><th>Usuario</th><th>Módulo</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead><tbody>
+{% for r in registros %}<tr><td class="small text-nowrap">{{ r.fecha|date:"d/m/Y H:i:s" }}</td><td class="small">{{ r.usuario.username|default:"—" }}</td><td class="small">{{ r.modulo }}</td><td class="small fw-semibold">{{ r.accion }}</td><td class="small">{{ r.descripcion }}</td><td class="small text-secondary">{{ r.ip|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="6"><div class="vacio"><i class="bi bi-journal"></i>Sin registros.</div></td></tr>{% endfor %}
+</tbody></table></div>
+{% include "parciales/paginacion.html" %}</div>
+{% endblock %}

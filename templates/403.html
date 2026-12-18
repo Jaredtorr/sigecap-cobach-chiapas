@@ -1,0 +1,2 @@
+{% extends "base.html" %}{% block titulo %}Sin permiso{% endblock %}
+{% block contenido %}<div class="card"><div class="vacio"><i class="bi bi-shield-lock"></i><h2 class="h5 fw-bold">No tienes permiso para esta sección</h2><p>Tu rol ({{ rol_usuario|default:"sin rol" }}) no permite realizar esta acción. Si lo necesitas, solicítalo al administrador del sistema.</p><a class="btn btn-primary" href="{% url 'core:panel' %}">Ir al panel principal</a></div></div>{% endblock %}

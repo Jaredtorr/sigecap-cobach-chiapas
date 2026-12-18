@@ -1,0 +1,11 @@
+{# Barra de filtros compacta para listados. #}
+<form method="get" class="card card-body mb-3 py-3">
+  <div class="row g-2 align-items-end">
+    {% for field in filtro.visible_fields %}
+      <div class="{% if field.name == 'q' %}col-md-4 col-lg-3{% else %}col-6 col-md-3 col-lg-2{% endif %}">
+        <label class="form-label small mb-1" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+      </div>
+    {% endfor %}
+    <div class="col-auto d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Filtrar</button><a class="btn btn-light" href="{{ request.path }}">Limpiar</a></div>
+  </div>
+</form>
