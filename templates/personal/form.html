@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titulo %}{% if object %}Editar personal{% else %}Registrar personal{% endif %}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'personal:lista' %}">Padrón de personal</a> / {% if object %}{{ object.nombre_completo }}{% else %}Nuevo{% endif %}</div>
+<div class="encabezado"><div><h1>{% if object %}Editar datos de {{ object.nombre_completo }}{% else %}Registrar personal{% endif %}</h1><p>Los campos con <span class="text-danger">*</span> son obligatorios. El número de empleado no puede repetirse.</p></div></div>
+<div class="card" style="max-width:980px"><div class="card-body p-4">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "parciales/campos.html" with form=form columnas="col-md-4" %}
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Guardar</button><a class="btn btn-light" href="{% if object %}{% url 'personal:detalle' object.pk %}{% else %}{% url 'personal:lista' %}{% endif %}">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

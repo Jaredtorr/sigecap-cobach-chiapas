@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block titulo %}Centros y zonas{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Centros educativos y coordinaciones de zona</h1><p>Catálogos que se usan en el padrón y en los reportes.</p></div>
+  {% if puede_administrar %}<div class="d-flex gap-2"><a class="btn btn-outline-primary btn-sm" href="{% url 'personal:zona_nueva' %}"><i class="bi bi-plus-lg"></i> Coordinación de zona</a><a class="btn btn-primary btn-sm" href="{% url 'personal:centro_nuevo' %}"><i class="bi bi-plus-lg"></i> Centro educativo</a></div>{% endif %}</div>
+<div class="row g-3">
+  <div class="col-xl-4"><div class="card"><div class="card-header">Coordinaciones de zona ({{ coordinaciones|length }})</div><div class="table-responsive"><table class="table table-sm table-hover">
+    <thead><tr><th>Clave</th><th>Nombre</th><th>Centros</th><th></th></tr></thead><tbody>
+    {% for z in coordinaciones %}<tr class="{% if not z.activo %}text-secondary{% endif %}"><td>{{ z.clave }}</td><td>{{ z.nombre }}<div class="small text-secondary">{{ z.sede }}</div></td><td>{{ z.n_centros }}</td><td class="text-end">{% if puede_administrar %}<a class="btn btn-sm btn-light" href="{% url 'personal:zona_editar' z.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="4" class="small text-secondary p-3">Sin registros.</td></tr>{% endfor %}</tbody></table></div></div></div>
+  <div class="col-xl-8"><div class="card"><div class="card-header">Centros educativos ({{ centros|length }})</div><div class="table-responsive"><table class="table table-sm table-hover">
+    <thead><tr><th>Clave</th><th>Nombre</th><th>Tipo</th><th>Municipio</th><th>Zona</th><th>Personal</th><th></th></tr></thead><tbody>
+    {% for c in centros %}<tr class="{% if not c.activo %}text-secondary{% endif %}"><td>{{ c.clave }}</td><td>{{ c.nombre }}</td><td class="small">{{ c.get_tipo_display }}</td><td class="small">{{ c.municipio }}</td><td class="small">{{ c.coordinacion.nombre }}</td><td>{{ c.n_personal }}</td>
+    <td class="text-end">{% if puede_administrar %}<a class="btn btn-sm btn-light" href="{% url 'personal:centro_editar' c.pk %}"><i class="bi bi-pencil"></i></a>{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="7" class="small text-secondary p-3">Sin registros.</td></tr>{% endfor %}</tbody></table></div></div></div>
+</div>
+{% endblock %}

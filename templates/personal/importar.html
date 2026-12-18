@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block titulo %}Importar padrón{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'personal:lista' %}">Padrón de personal</a> / Importar</div>
+<div class="encabezado"><div><h1>Importar padrón desde Excel</h1><p>Da de alta o actualiza al personal en bloque. Si el número de empleado ya existe se actualizan sus datos.</p></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card"><div class="card-body p-4">
+    <ol class="small ps-3"><li>Descarga la plantilla. La hoja <b>Centros</b> trae las claves de centro válidas.</li><li>Llena una fila por trabajador en la hoja <b>Padron</b>. Género: H o M. Tipo: DOCENTE o ADMINISTRATIVO.</li><li>Sube el archivo. Las filas con errores se informan y no se guardan.</li></ol>
+    <a class="btn btn-outline-success btn-sm mb-4" href="{% url 'personal:plantilla' %}"><i class="bi bi-file-earmark-excel"></i> Descargar plantilla</a>
+    <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+      {% include "parciales/campos.html" with form=form columnas="col-12" %}
+      <button class="btn btn-primary mt-3"><i class="bi bi-upload"></i> Importar</button>
+    </form>
+  </div></div></div>
+  {% if resultado %}<div class="col-lg-6"><div class="card"><div class="card-header">Resultado de la importación</div><div class="card-body">
+    <div class="d-flex gap-3 mb-3"><div class="kpi flex-fill"><div class="icono i-verde"><i class="bi bi-person-plus"></i></div><div><div class="valor">{{ resultado.creados }}</div><div class="etiqueta">Altas</div></div></div>
+    <div class="kpi flex-fill"><div class="icono i-azul"><i class="bi bi-arrow-repeat"></i></div><div><div class="valor">{{ resultado.actualizados }}</div><div class="etiqueta">Actualizados</div></div></div></div>
+    {% if resultado.errores %}<div class="alert alert-warning small mb-0"><strong>{{ resultado.errores|length }} fila(s) con errores:</strong><ul class="mb-0 mt-1">{% for e in resultado.errores|slice:":50" %}<li>{{ e }}</li>{% endfor %}</ul></div>{% else %}<div class="alert alert-success small mb-0">Todas las filas se procesaron correctamente.</div>{% endif %}
+  </div></div></div>{% endif %}
+</div>
+{% endblock %}

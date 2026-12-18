@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% block titulo %}{{ t.nombre_completo }}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'personal:lista' %}">Padrón de personal</a> / {{ t.numero_empleado }}</div>
+<div class="encabezado"><div><h1>{{ t.nombre_completo }}</h1><p>{{ t.get_tipo_personal_display }} · {{ t.puesto|default:"Sin puesto registrado" }} · {% if t.activo %}<span class="text-success">Activo</span>{% else %}<span class="text-danger">Inactivo</span>{% endif %}</p></div>
+  {% if puede_editar %}<div class="d-flex gap-2"><a class="btn btn-outline-primary" href="{% url 'correos:nueva' %}?trabajador={{ t.pk }}"><i class="bi bi-envelope-plus"></i> Solicitud de correo</a><a class="btn btn-primary" href="{% url 'personal:editar' t.pk %}"><i class="bi bi-pencil"></i> Editar</a></div>{% endif %}</div>
+<div class="row g-3">
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">Datos generales</div><div class="card-body"><dl class="mb-0 small">
+    <dt>Número de empleado</dt><dd>{{ t.numero_empleado }}</dd>
+    <dt>Género</dt><dd>{{ t.get_genero_display }}</dd>
+    <dt>Centro educativo</dt><dd>{{ t.centro.clave }} · {{ t.centro.nombre }}</dd>
+    <dt>Coordinación de zona</dt><dd>{{ t.centro.coordinacion.nombre }}</dd>
+    <dt>Correo institucional</dt><dd>{% if t.correo_institucional %}<span class="text-success fw-semibold">{{ t.correo_institucional }}</span>{% else %}<span class="text-secondary">Sin asignar</span>{% endif %}</dd>
+    <dt>Correo personal</dt><dd>{{ t.correo_personal|default:"—" }}</dd>
+    <dt>Teléfono</dt><dd class="mb-0">{{ t.telefono|default:"—" }}</dd>
+  </dl></div></div></div>
+  <div class="col-lg-8 d-flex flex-column gap-3">
+    <div class="card"><div class="card-header">Solicitudes de correo institucional</div>
+      {% if solicitudes %}<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Folio</th><th>Tipo</th><th>Fecha</th><th>Estado</th></tr></thead><tbody>
+      {% for s in solicitudes %}<tr><td><a href="{% url 'correos:detalle' s.pk %}">{{ s.folio }}</a></td><td class="small">{{ s.get_tipo_display }}</td><td class="small">{{ s.fecha_solicitud|date:"d/m/Y" }}</td><td><span class="estado estado-{{ s.estado }}">{{ s.get_estado_display }}</span></td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="card-body small text-secondary">Sin solicitudes.</div>{% endif %}</div>
+    <div class="card"><div class="card-header">Historial de capacitación</div>
+      {% if inscripciones %}<div class="table-responsive"><table class="table table-sm"><thead><tr><th>Curso</th><th>Periodo</th><th>Asistencia</th><th>Constancia</th></tr></thead><tbody>
+      {% for i in inscripciones %}{% with r=i.resumen_asistencia %}<tr><td><a href="{% url 'capacitacion:detalle' i.curso.pk %}">{{ i.curso.nombre }}</a>{% if i.estado == 'BAJA' %} <span class="estado estado-BAJA">Baja</span>{% endif %}</td><td class="small">{{ i.curso.periodo }}</td><td class="small">{{ r.presentes }}/{{ r.total }} ({{ r.porcentaje }} %)</td>
+      <td class="small">{% if i.constancia %}<a href="{% url 'capacitacion:constancia_pdf' i.constancia.pk %}" target="_blank"><i class="bi bi-award"></i> {{ i.constancia.folio }}</a>{% else %}—{% endif %}</td></tr>{% endwith %}{% endfor %}
+      </tbody></table></div>{% else %}<div class="card-body small text-secondary">No ha participado en cursos.</div>{% endif %}</div>
+  </div>
+</div>
+{% endblock %}
