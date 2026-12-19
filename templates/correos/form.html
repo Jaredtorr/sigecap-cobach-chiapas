@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block titulo %}{% if object %}Editar solicitud{% else %}Nueva solicitud{% endif %}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'correos:lista' %}">Solicitudes de correo</a> / {% if object %}{{ object.folio }}{% else %}Nueva{% endif %}</div>
+<div class="encabezado"><div><h1>{% if object %}Editar solicitud {{ object.folio }}{% else %}Nueva solicitud de correo institucional{% endif %}</h1><p>El folio se asigna automáticamente. Si el trabajador no aparece, primero regístralo en el <a href="{% url 'personal:nuevo' %}">padrón</a>.</p></div></div>
+<div class="card" style="max-width:980px"><div class="card-body p-4">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "parciales/campos.html" with form=form anchos_completos="observaciones" %}
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Guardar solicitud</button><a class="btn btn-light" href="{% url 'correos:lista' %}">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+// Sugiere el correo institucional (nombre.apellido@dominio) al elegir trabajador.
+(function () {
+  const trabajador = document.getElementById("id_trabajador"), tipo = document.getElementById("id_tipo"), correo = document.getElementById("id_correo_propuesto");
+  if (!trabajador || !correo) return;
+  async function sugerir() {
+    if (!trabajador.value || (correo.value && correo.dataset.auto !== "1")) return;
+    const r = await fetch("{% url 'correos:sugerir' %}?trabajador=" + encodeURIComponent(trabajador.value), {credentials: "same-origin"});
+    if (!r.ok) return;
+    const d = await r.json();
+    if (d.correo && (!tipo || tipo.value === "ALTA")) { correo.value = d.correo; correo.dataset.auto = "1"; }
+    else if (d.tiene_correo) { correo.value = d.tiene_correo; correo.dataset.auto = "1"; }
+  }
+  correo.addEventListener("input", () => correo.dataset.auto = "0");
+  trabajador.addEventListener("change", () => { correo.dataset.auto = correo.dataset.auto || "1"; if (correo.dataset.auto === "1") correo.value = ""; sugerir(); });
+  tipo && tipo.addEventListener("change", () => { if (correo.dataset.auto === "1") { correo.value = ""; sugerir(); } });
+})();
+</script>
+{% endblock %}

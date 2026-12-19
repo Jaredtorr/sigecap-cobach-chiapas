@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block titulo %}Solicitudes de correo institucional{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Solicitudes de correo institucional</h1><p>Alta, reactivación, restablecimiento de contraseña y baja de cuentas.</p></div>
+  <div class="d-flex gap-2">{% include "parciales/exportar.html" %}{% if puede_editar %}<a class="btn btn-primary btn-sm" href="{% url 'correos:nueva' %}"><i class="bi bi-plus-lg"></i> Nueva solicitud</a>{% endif %}</div></div>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><a class="kpi text-decoration-none" href="?estado=PENDIENTE"><div class="icono i-ambar"><i class="bi bi-hourglass"></i></div><div><div class="valor">{{ conteo.pendiente }}</div><div class="etiqueta">Pendientes</div></div></a></div>
+  <div class="col-6 col-lg-3"><a class="kpi text-decoration-none" href="?estado=EN_PROCESO"><div class="icono i-cielo"><i class="bi bi-gear"></i></div><div><div class="valor">{{ conteo.en_proceso }}</div><div class="etiqueta">En proceso</div></div></a></div>
+  <div class="col-6 col-lg-3"><a class="kpi text-decoration-none" href="?estado=ATENDIDA"><div class="icono i-verde"><i class="bi bi-check2-circle"></i></div><div><div class="valor">{{ conteo.atendida }}</div><div class="etiqueta">Atendidas</div></div></a></div>
+  <div class="col-6 col-lg-3"><a class="kpi text-decoration-none" href="?estado=CANCELADA"><div class="icono i-rosa"><i class="bi bi-x-circle"></i></div><div><div class="valor">{{ conteo.cancelada }}</div><div class="etiqueta">Canceladas</div></div></a></div>
+</div>
+{% include "parciales/filtros.html" %}
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+<thead><tr><th>Folio</th><th>Fecha</th><th>Trabajador</th><th>Centro / zona</th><th>Tipo</th><th>Correo</th><th>Estado</th></tr></thead><tbody>
+{% for s in solicitudes %}<tr>
+  <td><a class="fw-semibold text-decoration-none" href="{% url 'correos:detalle' s.pk %}">{{ s.folio }}</a></td>
+  <td class="small">{{ s.fecha_solicitud|date:"d/m/Y" }}</td>
+  <td>{{ s.trabajador.nombre_completo }}<div class="small text-secondary">{{ s.trabajador.numero_empleado }}</div></td>
+  <td class="small">{{ s.trabajador.centro.nombre }}<div class="text-secondary">{{ s.trabajador.centro.coordinacion.nombre }}</div></td>
+  <td class="small">{{ s.get_tipo_display }}</td>
+  <td class="small">{{ s.correo_asignado|default:s.correo_propuesto|default:"—" }}</td>
+  <td><span class="estado estado-{{ s.estado }}">{{ s.get_estado_display }}</span></td>
+</tr>{% empty %}<tr><td colspan="7"><div class="vacio"><i class="bi bi-inbox"></i>No hay solicitudes que coincidan.</div></td></tr>{% endfor %}
+</tbody></table></div>{% include "parciales/paginacion.html" %}</div>
+{% endblock %}

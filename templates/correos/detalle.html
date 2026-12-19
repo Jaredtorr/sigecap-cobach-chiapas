@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% block titulo %}Solicitud {{ s.folio }}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'correos:lista' %}">Solicitudes de correo</a> / {{ s.folio }}</div>
+<div class="encabezado"><div><h1>Solicitud {{ s.folio }} <span class="estado estado-{{ s.estado }} align-middle ms-1">{{ s.get_estado_display }}</span></h1><p>{{ s.get_tipo_display }} · registrada el {{ s.creada|date:"d/m/Y H:i" }}{% if s.registrada_por %} por {{ s.registrada_por.username }}{% endif %}</p></div>
+  {% if puede_editar and s.estados_siguientes and s.estado != 'CANCELADA' %}<a class="btn btn-outline-primary" href="{% url 'correos:editar' s.pk %}"><i class="bi bi-pencil"></i> Editar datos</a>{% endif %}</div>
+<div class="row g-3">
+  <div class="col-lg-7 d-flex flex-column gap-3">
+    <div class="card"><div class="card-header">Datos de la solicitud</div><div class="card-body"><div class="row small g-3">
+      <div class="col-md-6"><div class="text-secondary">Trabajador</div><a class="fw-semibold" href="{% url 'personal:detalle' s.trabajador.pk %}">{{ s.trabajador.nombre_completo }}</a><div>{{ s.trabajador.numero_empleado }} · {{ s.trabajador.get_tipo_personal_display }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Centro educativo</div><div class="fw-semibold">{{ s.trabajador.centro.nombre }}</div><div>{{ s.trabajador.centro.coordinacion.nombre }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Correo propuesto</div><div class="fw-semibold">{{ s.correo_propuesto|default:"—" }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Correo asignado</div><div class="fw-semibold {% if s.correo_asignado %}text-success{% endif %}">{{ s.correo_asignado|default:"Pendiente" }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Solicitante</div><div>{{ s.solicitante|default:"—" }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Oficio / referencia</div><div>{{ s.oficio|default:"—" }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Fecha de solicitud</div><div>{{ s.fecha_solicitud|date:"d/m/Y" }}</div></div>
+      <div class="col-md-6"><div class="text-secondary">Atención</div><div>{% if s.fecha_atencion %}{{ s.fecha_atencion|date:"d/m/Y H:i" }} · {{ s.atendida_por.username }}{% else %}—{% endif %}</div></div>
+      {% if s.observaciones %}<div class="col-12"><div class="text-secondary">Observaciones</div><div>{{ s.observaciones|linebreaksbr }}</div></div>{% endif %}
+    </div></div></div>
+    {% if form and puede_editar %}<div class="card border-primary-subtle"><div class="card-header"><i class="bi bi-arrow-left-right me-1"></i>Cambiar estado</div><div class="card-body">
+      <form method="post" novalidate>{% csrf_token %}{% include "parciales/campos.html" with form=form anchos_completos="comentario" %}
+      <div class="form-text mb-3">Para marcar como <b>Atendida</b> un alta o reactivación es obligatorio el correo asignado; se registrará en el padrón del trabajador.</div>
+      <button class="btn btn-primary">Aplicar cambio</button></form>
+    </div></div>{% endif %}
+  </div>
+  <div class="col-lg-5"><div class="card h-100"><div class="card-header">Historial de seguimiento</div><div class="card-body">
+    <ul class="linea-tiempo">{% for h in historial %}<li><div class="fw-semibold small">{% if h.estado_anterior %}{{ h.get_estado_anterior_display }} → {% endif %}{{ h.get_estado_nuevo_display }}</div><div class="small text-secondary">{{ h.fecha|date:"d/m/Y H:i" }} · {{ h.usuario.username|default:"sistema" }}</div>{% if h.comentario %}<div class="small mt-1">{{ h.comentario }}</div>{% endif %}</li>
+    {% empty %}<li class="small text-secondary">Sin movimientos.</li>{% endfor %}</ul>
+  </div></div></div>
+</div>
+{% endblock %}
