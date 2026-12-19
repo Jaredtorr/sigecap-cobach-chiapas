@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load humanize %}{% block titulo %}Reportes y estadísticas{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Reportes y estadísticas</h1><p>{{ descripcion }} · corte al {% now "d/m/Y H:i" %}</p></div>
+  {% if puede_exportar %}<a class="btn btn-success btn-sm" href="{% url 'reportes:exportar' 'todos' %}?{{ querystring }}&formato=excel"><i class="bi bi-file-earmark-excel"></i> Todos los reportes en un Excel</a>{% endif %}</div>
+<form method="get" class="card card-body mb-3 py-3"><div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label small mb-1">{{ form.coordinacion.label }}</label>{{ form.coordinacion }}</div>
+  <div class="col-md-3"><label class="form-label small mb-1">{{ form.anio.label }}</label>{{ form.anio }}</div>
+  <div class="col-auto d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-funnel"></i> Aplicar</button><a class="btn btn-light" href="{{ request.path }}">Limpiar</a></div>
+</div></form>
+
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-azul"><i class="bi bi-people"></i></div><div><div class="valor">{{ kpis.total|intcomma }}</div><div class="etiqueta">Personal activo</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-verde"><i class="bi bi-envelope-check"></i></div><div><div class="valor">{{ kpis.pct_correo }}</div><div class="etiqueta">{{ kpis.con_correo|intcomma }} con correo institucional</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-ambar"><i class="bi bi-envelope-x"></i></div><div><div class="valor">{{ kpis.sin_correo|intcomma }}</div><div class="etiqueta">Sin correo institucional</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-rosa"><i class="bi bi-mortarboard"></i></div><div><div class="valor">{{ kpis.pct_capacitados }}</div><div class="etiqueta">{{ kpis.capacitados|intcomma }} con constancia vigente</div></div></div></div>
+</div>
+
+<ul class="nav nav-pills mb-3 flex-wrap gap-1" role="tablist">
+  {% for clave, r in reportes.items %}<li class="nav-item"><button class="nav-link {% if forloop.first %}active{% endif %}" data-bs-toggle="pill" data-bs-target="#r-{{ clave }}" type="button" role="tab">{{ r.titulo }}</button></li>{% endfor %}
+</ul>
+<div class="tab-content">
+{% for clave, r in reportes.items %}
+  <div class="tab-pane fade {% if forloop.first %}show active{% endif %}" id="r-{{ clave }}" role="tabpanel">
+    <div class="card"><div class="card-header d-flex align-items-center flex-wrap gap-2">{{ r.titulo }}
+      {% if puede_exportar %}<div class="btn-group ms-auto"><a class="btn btn-sm btn-outline-success" href="{% url 'reportes:exportar' clave %}?{{ querystring }}&formato=excel"><i class="bi bi-file-earmark-excel"></i> Excel</a><a class="btn btn-sm btn-outline-danger" href="{% url 'reportes:exportar' clave %}?{{ querystring }}&formato=pdf"><i class="bi bi-file-earmark-pdf"></i> PDF</a></div>{% endif %}</div>
+    <div class="table-responsive"><table class="table table-hover table-sm">
+      <thead><tr>{% for c in r.columnas %}<th class="{% if not forloop.first %}text-end{% endif %}">{{ c }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for fila in r.filas %}<tr class="{% if fila.0 == 'TOTAL' or fila.1 == 'TOTAL' %}fw-bold table-light{% endif %}">{% for v in fila %}<td class="{% if not forloop.first %}text-end{% endif %}">{{ v }}</td>{% endfor %}</tr>
+      {% empty %}<tr><td colspan="{{ r.columnas|length }}"><div class="vacio"><i class="bi bi-bar-chart"></i>Sin datos para los filtros elegidos.</div></td></tr>{% endfor %}</tbody>
+    </table></div></div>
+  </div>
+{% endfor %}
+</div>
+{% endblock %}
