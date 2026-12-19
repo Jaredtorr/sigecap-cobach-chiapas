@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% block titulo %}Cursos de capacitación{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Cursos de capacitación</h1><p>Programa los cursos, inscribe participantes, pasa lista y emite constancias.</p></div>
+  {% if puede_editar %}<a class="btn btn-primary" href="{% url 'capacitacion:nuevo' %}"><i class="bi bi-plus-lg"></i> Nuevo curso</a>{% endif %}</div>
+{% include "parciales/filtros.html" %}
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+<thead><tr><th>Curso</th><th>Periodo</th><th>Modalidad</th><th>Instructor</th><th>Inscritos</th><th>Sesiones</th><th>Constancias</th><th>Estado</th></tr></thead><tbody>
+{% for c in cursos %}<tr>
+  <td><a class="fw-semibold text-decoration-none" href="{% url 'capacitacion:detalle' c.pk %}">{{ c.nombre }}</a><div class="small text-secondary">{{ c.clave }} · {{ c.duracion_horas }} h</div></td>
+  <td class="small text-nowrap">{{ c.periodo }}</td><td class="small">{{ c.get_modalidad_display }}</td><td class="small">{{ c.instructor }}</td>
+  <td>{{ c.n_inscritos }}{% if c.cupo %}<span class="text-secondary small">/{{ c.cupo }}</span>{% endif %}</td><td>{{ c.n_sesiones }}</td><td>{{ c.n_constancias }}</td>
+  <td><span class="estado estado-{{ c.estado }}">{{ c.get_estado_display }}</span></td>
+</tr>{% empty %}<tr><td colspan="8"><div class="vacio"><i class="bi bi-mortarboard"></i>No hay cursos registrados.</div></td></tr>{% endfor %}
+</tbody></table></div>{% include "parciales/paginacion.html" %}</div>
+{% endblock %}

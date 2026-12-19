@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block titulo %}Inscribir · {{ curso.nombre }}{% endblock %}
+{% block contenido %}
+{% include "capacitacion/_pestanas.html" with pestana="inscribir" %}
+<form method="get" class="card card-body mb-3 py-3"><div class="row g-2 align-items-end">
+  <div class="col-md-4"><label class="form-label small mb-1">{{ form.q.label }}</label>{{ form.q }}</div>
+  <div class="col-md-3"><label class="form-label small mb-1">{{ form.coordinacion.label }}</label>{{ form.coordinacion }}</div>
+  <div class="col-md-3"><label class="form-label small mb-1">{{ form.centro.label }}</label>{{ form.centro }}</div>
+  <div class="col-auto"><button class="btn btn-primary" name="buscar" value="1"><i class="bi bi-search"></i> Buscar</button></div>
+</div><div class="form-text mt-2">{% if curso.dirigido_a != 'TODOS' %}Este curso está dirigido solo a personal {{ curso.get_dirigido_a_display|lower }}. {% endif %}{% if curso.lugares_disponibles is not None %}Lugares disponibles: <b>{{ curso.lugares_disponibles }}</b>.{% endif %} Deja la búsqueda vacía para listar a todo el personal elegible.</div></form>
+{% if request.GET %}
+<form method="post">{% csrf_token %}
+<div class="card"><div class="card-header d-flex align-items-center">Personal elegible ({{ candidatos|length }}{% if candidatos|length == 200 %}+, refina la búsqueda{% endif %})
+  <button class="btn btn-primary btn-sm ms-auto" {% if not candidatos %}disabled{% endif %}><i class="bi bi-person-plus"></i> Inscribir seleccionados</button></div>
+<div class="table-responsive" style="max-height:60vh"><table class="table table-hover table-sm">
+<thead class="sticky-top"><tr><th style="width:36px"><input class="form-check-input" type="checkbox" onclick="document.querySelectorAll('.sel').forEach(c=>c.checked=this.checked)" aria-label="Seleccionar todos"></th><th>Núm. empleado</th><th>Nombre</th><th>Tipo</th><th>Centro</th><th>Zona</th></tr></thead><tbody>
+{% for t in candidatos %}<tr><td><input class="form-check-input sel" type="checkbox" name="trabajadores" value="{{ t.pk }}" id="t{{ t.pk }}"></td><td>{{ t.numero_empleado }}</td><td><label for="t{{ t.pk }}">{{ t.nombre_completo }}</label></td><td class="small">{{ t.get_tipo_personal_display }}</td><td class="small">{{ t.centro.nombre }}</td><td class="small">{{ t.centro.coordinacion.nombre }}</td></tr>
+{% empty %}<tr><td colspan="6"><div class="vacio"><i class="bi bi-search"></i>Sin resultados, o todo el personal encontrado ya está inscrito.</div></td></tr>{% endfor %}
+</tbody></table></div></div></form>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block titulo %}{% if object %}Editar curso{% else %}Nuevo curso{% endif %}{% endblock %}
+{% block contenido %}
+<div class="miga"><a href="{% url 'capacitacion:lista' %}">Cursos</a> / {% if object %}{{ object.clave }}{% else %}Nuevo{% endif %}</div>
+<div class="encabezado"><div><h1>{% if object %}Editar curso {{ object.clave }}{% else %}Nuevo curso de capacitación{% endif %}</h1><p>{% if object %}Los cambios de fechas no borran las sesiones ya registradas.{% else %}La clave se genera automáticamente y se crean sesiones de lunes a viernes dentro del periodo (podrás ajustarlas).{% endif %}</p></div></div>
+<div class="card" style="max-width:1040px"><div class="card-body p-4">
+  <form method="post" novalidate>{% csrf_token %}
+    {% include "parciales/campos.html" with form=form columnas="col-md-4" anchos_completos="nombre objetivo descripcion" %}
+    <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Guardar curso</button><a class="btn btn-light" href="{% if object %}{% url 'capacitacion:detalle' object.pk %}{% else %}{% url 'capacitacion:lista' %}{% endif %}">Cancelar</a></div>
+  </form>
+</div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<div class="encabezado"><div><div class="miga"><a href="{% url 'capacitacion:lista' %}">Cursos</a> / {{ curso.clave }}</div>
+  <h1>{{ curso.nombre }} <span class="estado estado-{{ curso.estado }} align-middle ms-1">{{ curso.get_estado_display }}</span></h1>
+  <p><i class="bi bi-calendar3"></i> {{ curso.periodo }} · <i class="bi bi-clock"></i> {{ curso.horario|default:"Horario por definir" }} · {{ curso.duracion_horas }} h · {{ curso.get_modalidad_display }}</p></div>
+  {% if puede_editar %}<a class="btn btn-outline-primary" href="{% url 'capacitacion:editar' curso.pk %}"><i class="bi bi-pencil"></i> Editar curso</a>{% endif %}</div>
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if pestana == 'detalle' %}active fw-semibold{% endif %}" href="{% url 'capacitacion:detalle' curso.pk %}"><i class="bi bi-people"></i> Participantes y constancias</a></li>
+  <li class="nav-item"><a class="nav-link {% if pestana == 'asistencia' %}active fw-semibold{% endif %}" href="{% url 'capacitacion:asistencia' curso.pk %}"><i class="bi bi-check2-square"></i> Sesiones y asistencia</a></li>
+  {% if puede_editar %}<li class="nav-item"><a class="nav-link {% if pestana == 'inscribir' %}active fw-semibold{% endif %}" href="{% url 'capacitacion:inscribir' curso.pk %}"><i class="bi bi-person-plus"></i> Inscribir participantes</a></li>{% endif %}
+</ul>

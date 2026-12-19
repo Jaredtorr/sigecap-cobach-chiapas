@@ -1,0 +1,40 @@
+{% extends "base.html" %}{% block titulo %}{{ curso.nombre }}{% endblock %}
+{% block contenido %}
+{% include "capacitacion/_pestanas.html" with pestana="detalle" %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-azul"><i class="bi bi-people"></i></div><div><div class="valor">{{ n_inscritos }}{% if curso.cupo %}<small class="fs-6 text-secondary">/{{ curso.cupo }}</small>{% endif %}</div><div class="etiqueta">Inscritos</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-cielo"><i class="bi bi-calendar-check"></i></div><div><div class="valor">{{ total_sesiones }}</div><div class="etiqueta">Sesiones</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-verde"><i class="bi bi-patch-check"></i></div><div><div class="valor">{{ n_acreditados }}</div><div class="etiqueta">Cumplen ≥ {{ curso.asistencia_minima }} % de asistencia</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="kpi"><div class="icono i-rosa"><i class="bi bi-award"></i></div><div><div class="valor">{{ n_constancias }}</div><div class="etiqueta">Constancias emitidas</div></div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-xl-9"><div class="card">
+    <div class="card-header d-flex flex-wrap gap-2 align-items-center">Participantes
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        {% if puede_exportar %}<div class="btn-group"><a class="btn btn-sm btn-outline-success" href="{% url 'capacitacion:participantes' curso.pk %}?formato=excel"><i class="bi bi-file-earmark-excel"></i> Lista Excel</a><a class="btn btn-sm btn-outline-danger" href="{% url 'capacitacion:participantes' curso.pk %}?formato=pdf"><i class="bi bi-file-earmark-pdf"></i> Lista PDF</a></div>
+        <a class="btn btn-sm btn-outline-secondary" href="{% url 'capacitacion:lista_firmas' curso.pk %}" target="_blank"><i class="bi bi-pen"></i> Formato de firmas</a>
+        {% if n_constancias %}<a class="btn btn-sm btn-outline-primary" href="{% url 'capacitacion:constancias_curso_pdf' curso.pk %}"><i class="bi bi-file-earmark-pdf"></i> Todas las constancias</a>{% endif %}{% endif %}
+        {% if puede_editar and pendientes_constancia %}<form method="post" action="{% url 'capacitacion:emitir_constancias' curso.pk %}" onsubmit="return confirm('Se emitirán {{ pendientes_constancia }} constancia(s) con folio único. ¿Continuar?')">{% csrf_token %}<button class="btn btn-sm btn-primary"><i class="bi bi-award"></i> Emitir {{ pendientes_constancia }} constancia(s)</button></form>{% endif %}
+      </div></div>
+    <div class="table-responsive"><table class="table table-hover">
+    <thead><tr><th>Participante</th><th>Centro / zona</th><th style="min-width:150px">Asistencia</th><th>Resultado</th><th>Constancia</th><th></th></tr></thead><tbody>
+    {% for i, r in filas %}<tr class="{% if i.estado == 'BAJA' %}text-secondary{% endif %}">
+      <td><a class="fw-semibold text-decoration-none" href="{% url 'personal:detalle' i.trabajador.pk %}">{{ i.trabajador.nombre_completo }}</a><div class="small text-secondary">{{ i.trabajador.numero_empleado }} · {{ i.trabajador.get_tipo_personal_display }}</div></td>
+      <td class="small">{{ i.trabajador.centro.nombre }}<div class="text-secondary">{{ i.trabajador.centro.coordinacion.nombre }}</div></td>
+      <td><div class="d-flex justify-content-between small"><span>{{ r.presentes }}/{{ r.total }}</span><span class="fw-semibold">{{ r.porcentaje }} %</span></div><div class="barra mt-1"><span class="{% if r.acredita %}ok{% endif %}" style="width:{{ r.porcentaje }}%"></span></div></td>
+      <td>{% if i.estado == 'BAJA' %}<span class="estado estado-BAJA">Baja</span>{% elif r.acredita %}<span class="estado estado-ATENDIDA">Acredita</span>{% elif total_sesiones %}<span class="estado estado-PENDIENTE">No acredita aún</span>{% else %}—{% endif %}</td>
+      <td class="small">{% if r.constancia %}<a href="{% url 'capacitacion:constancia_pdf' r.constancia.pk %}" target="_blank" class="text-nowrap"><i class="bi bi-award"></i> {{ r.constancia.folio }}</a>{% if not r.constancia.vigente %} <span class="badge text-bg-danger">Cancelada</span>{% endif %}{% else %}—{% endif %}</td>
+      <td class="text-end">{% if puede_editar and not r.constancia %}<form method="post" action="{% url 'capacitacion:cambiar_inscripcion' i.pk %}">{% csrf_token %}<button class="btn btn-sm btn-light" title="{% if i.estado == 'BAJA' %}Reactivar{% else %}Dar de baja{% endif %}"><i class="bi {% if i.estado == 'BAJA' %}bi-arrow-counterclockwise{% else %}bi-person-dash{% endif %}"></i></button></form>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="6"><div class="vacio"><i class="bi bi-person-plus"></i>Aún no hay participantes.{% if puede_editar %} <a href="{% url 'capacitacion:inscribir' curso.pk %}">Inscribir personal</a>{% endif %}</div></td></tr>{% endfor %}
+    </tbody></table></div></div></div>
+  <div class="col-xl-3"><div class="card"><div class="card-header">Ficha del curso</div><div class="card-body small"><dl class="mb-0">
+    <dt>Objetivo</dt><dd>{{ curso.objetivo|default:"—" }}</dd>
+    <dt>Responsable</dt><dd>{{ curso.responsable }}</dd>
+    <dt>Instructor</dt><dd>{{ curso.instructor }}</dd>
+    <dt>Sede / plataforma</dt><dd>{{ curso.sede|default:"—" }}</dd>
+    <dt>Dirigido a</dt><dd>{{ curso.get_dirigido_a_display }}</dd>
+    <dt>Requisito</dt><dd>Asistencia mínima de {{ curso.asistencia_minima }} %</dd>
+    <dt>Constancia</dt><dd class="mb-0">{{ curso.get_tipo_constancia_display }}</dd>
+  </dl>{% if curso.descripcion %}<hr><div>{{ curso.descripcion|linebreaksbr }}</div>{% endif %}</div></div></div>
+</div>
+{% endblock %}

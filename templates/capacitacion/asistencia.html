@@ -1,0 +1,35 @@
+{% extends "base.html" %}{% block titulo %}Asistencia · {{ curso.nombre }}{% endblock %}
+{% block contenido %}
+{% include "capacitacion/_pestanas.html" with pestana="asistencia" %}
+{% if editable %}
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><form method="post" action="{% url 'capacitacion:sesiones' curso.pk %}" class="d-flex flex-wrap align-items-end gap-3">{% csrf_token %}<input type="hidden" name="accion" value="generar">
+    <div><div class="form-label">Generar sesiones dentro del periodo</div><div class="d-flex flex-wrap gap-2">{% for c in form_generar.dias %}<div class="form-check me-2">{{ c.tag }}<label class="form-check-label small" for="{{ c.id_for_label }}">{{ c.choice_label }}</label></div>{% endfor %}</div></div>
+    <button class="btn btn-outline-primary btn-sm">Generar</button></form></div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-body"><form method="post" action="{% url 'capacitacion:sesiones' curso.pk %}" class="row g-2 align-items-end">{% csrf_token %}<input type="hidden" name="accion" value="agregar">
+    <div class="col-sm-4"><label class="form-label">Fecha</label>{{ form_sesion.fecha }}</div><div class="col-sm-5"><label class="form-label">Tema (opcional)</label>{{ form_sesion.tema }}</div><div class="col-sm-3"><button class="btn btn-outline-primary btn-sm w-100">Agregar sesión</button></div></form></div></div></div>
+</div>
+{% endif %}
+<div class="card">
+  <div class="card-header d-flex align-items-center flex-wrap gap-2">Pase de lista <span class="small text-secondary fw-normal">Acredita con ≥ {{ curso.asistencia_minima }} % de asistencia</span>
+    {% if puede_exportar and sesiones %}<a class="btn btn-sm btn-outline-secondary ms-auto" href="{% url 'capacitacion:lista_firmas' curso.pk %}" target="_blank"><i class="bi bi-pen"></i> Formato de firmas</a>{% endif %}</div>
+  {% if not sesiones %}<div class="vacio"><i class="bi bi-calendar-plus"></i>El curso no tiene sesiones. Genéralas o agrégalas arriba.</div>
+  {% elif not tabla %}<div class="vacio"><i class="bi bi-person-plus"></i>No hay participantes inscritos.</div>
+  {% else %}
+  <form method="post">{% csrf_token %}
+  <div class="table-responsive"><table class="table table-bordered tabla-asistencia mb-0">
+    <thead><tr><th class="nombre">Participante</th>
+      {% for s in sesiones %}<th title="{{ s.tema }}"><div>{{ s.fecha|date:"D" }}</div><div>{{ s.fecha|date:"d/m" }}</div>
+        {% if editable %}<div class="d-flex justify-content-center gap-1 mt-1"><button type="button" class="btn btn-link p-0 small" title="Marcar todos" onclick="document.querySelectorAll('.s{{ s.pk }}').forEach(c=>c.checked=!c.checked)"><i class="bi bi-check2-all"></i></button>
+        <button type="submit" form="eliminar{{ s.pk }}" class="btn btn-link p-0 small text-danger" title="Eliminar sesión" onclick="return confirm('¿Eliminar la sesión del {{ s.fecha|date:"d/m/Y" }}?')"><i class="bi bi-x-lg"></i></button></div>{% endif %}</th>{% endfor %}
+      <th>%</th></tr></thead>
+    <tbody>{% for fila in tabla %}<tr><td class="nombre"><div class="fw-semibold">{{ fila.inscripcion.trabajador.nombre_completo }}</div><div class="text-secondary small">{{ fila.inscripcion.trabajador.centro.nombre }}</div></td>
+      {% for s, marcada in fila.celdas %}<td><input class="form-check-input s{{ s.pk }}" type="checkbox" name="asistio" value="{{ fila.inscripcion.pk }}-{{ s.pk }}" {% if marcada %}checked{% endif %} {% if not editable %}disabled{% endif %} aria-label="Asistencia {{ s.fecha|date:'d/m' }}"></td>{% endfor %}
+      <td class="fw-bold {% if fila.acredita %}text-success{% else %}text-warning{% endif %}">{{ fila.porcentaje }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if editable %}<div class="p-3 border-top d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-save"></i> Guardar asistencia</button><span class="small text-secondary align-self-center">Marca las casillas de quienes asistieron y guarda.</span></div>{% endif %}
+  </form>
+  {% for s in sesiones %}<form id="eliminar{{ s.pk }}" method="post" action="{% url 'capacitacion:sesiones' curso.pk %}" class="d-none">{% csrf_token %}<input type="hidden" name="accion" value="eliminar"><input type="hidden" name="sesion" value="{{ s.pk }}"></form>{% endfor %}
+  {% endif %}
+</div>
+{% endblock %}
