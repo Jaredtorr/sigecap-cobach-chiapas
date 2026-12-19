@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Verificación de constancias · COBACH</title>
+<link rel="icon" href="{% static 'img/logo-cobach-azul.png' %}">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"><link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}"><link rel="stylesheet" href="{% static 'css/sigecap.css' %}"></head>
+<body class="patron-rombos-claro">
+<header class="patron-rombos text-white py-4"><div class="container d-flex align-items-center gap-3"><img src="{% static 'img/logo-cobach.png' %}" alt="COBACH" style="height:56px"><div><div class="small" style="letter-spacing:.08em">COLEGIO DE BACHILLERES DE CHIAPAS</div><div class="h5 fw-bold mb-0">Verificación de constancias</div></div></div></header>
+<main class="container py-5" style="max-width:760px">
+  <div class="card mb-4"><div class="card-body p-4">
+    <p class="text-secondary">Escanea el código QR de la constancia o escribe su folio para confirmar que fue emitida por el COBACH.</p>
+    <form method="get" action="{% url 'verificar' %}" class="d-flex gap-2"><input class="form-control" name="folio" value="{{ folio }}" placeholder="COBACH-DTEPD-2026-00001" required><button class="btn btn-primary text-nowrap"><i class="bi bi-search"></i> Verificar</button></form>
+  </div></div>
+  {% if buscado %}
+    {% if constancia and constancia.vigente %}
+    <div class="card border-success"><div class="card-body p-4">
+      <div class="d-flex align-items-center gap-3 mb-3"><i class="bi bi-patch-check-fill text-success" style="font-size:2.6rem"></i><div><h2 class="h4 fw-bold text-success mb-0">Constancia válida</h2><div class="text-secondary">Emitida por el Colegio de Bachilleres de Chiapas</div></div></div>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Folio</dt><dd class="col-sm-8 fw-semibold">{{ constancia.folio }}</dd>
+        <dt class="col-sm-4">Otorgada a</dt><dd class="col-sm-8">{{ constancia.nombre_participante }}</dd>
+        <dt class="col-sm-4">Curso</dt><dd class="col-sm-8">{{ constancia.nombre_curso }}</dd>
+        <dt class="col-sm-4">Tipo</dt><dd class="col-sm-8">{{ constancia.get_tipo_display }}</dd>
+        <dt class="col-sm-4">Duración</dt><dd class="col-sm-8">{{ constancia.duracion_horas }} horas · {{ constancia.modalidad }}</dd>
+        <dt class="col-sm-4">Periodo</dt><dd class="col-sm-8">{{ constancia.periodo }}</dd>
+        <dt class="col-sm-4">Fecha de emisión</dt><dd class="col-sm-8 mb-0">{{ constancia.emitida|date:"j \d\e F \d\e Y" }}</dd>
+      </dl></div></div>
+    {% elif constancia %}
+    <div class="card border-danger"><div class="card-body p-4 d-flex gap-3"><i class="bi bi-x-octagon-fill text-danger" style="font-size:2.4rem"></i><div><h2 class="h4 fw-bold text-danger">Constancia cancelada</h2><p class="mb-0">El folio <b>{{ constancia.folio }}</b> existió pero fue cancelado y ya no tiene validez.</p></div></div></div>
+    {% else %}
+    <div class="card border-warning"><div class="card-body p-4 d-flex gap-3"><i class="bi bi-question-octagon-fill text-warning" style="font-size:2.4rem"></i><div><h2 class="h4 fw-bold">No se encontró la constancia</h2><p class="mb-0">Revisa que el folio esté escrito correctamente. Si persiste, el documento podría no ser auténtico.</p></div></div></div>
+    {% endif %}
+  {% endif %}
+  <p class="text-center small text-secondary mt-4">Dirección de Tecnologías e Innovación Educativa · Departamento de Tecnologías Educativas y Procesos Digitales</p>
+</main>
+</body></html>

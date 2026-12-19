@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block titulo %}Constancias{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><h1>Constancias emitidas</h1><p>Cada constancia tiene folio único y código QR para verificar su autenticidad en línea.</p></div>
+  <div class="d-flex gap-2"><a class="btn btn-outline-primary btn-sm" href="{% url 'verificar' %}" target="_blank"><i class="bi bi-qr-code-scan"></i> Página pública de verificación</a>
+  <form class="d-flex gap-2" method="get"><input class="form-control form-control-sm" name="q" value="{{ request.GET.q }}" placeholder="Folio, nombre, curso o núm. empleado"><button class="btn btn-sm btn-primary"><i class="bi bi-search"></i></button></form></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover">
+<thead><tr><th>Folio</th><th>Participante</th><th>Curso</th><th>Tipo</th><th>Emitida</th><th>Estado</th><th></th></tr></thead><tbody>
+{% for c in constancias %}<tr>
+  <td class="fw-semibold text-nowrap">{{ c.folio }}</td>
+  <td>{{ c.nombre_participante }}<div class="small text-secondary">{{ c.inscripcion.trabajador.numero_empleado }}</div></td>
+  <td class="small"><a href="{% url 'capacitacion:detalle' c.inscripcion.curso_id %}">{{ c.nombre_curso }}</a><div class="text-secondary">{{ c.periodo }} · {{ c.duracion_horas }} h</div></td>
+  <td class="small">{{ c.get_tipo_display }}</td><td class="small">{{ c.emitida|date:"d/m/Y" }}</td>
+  <td>{% if c.vigente %}<span class="estado estado-ATENDIDA">Vigente</span>{% else %}<span class="estado estado-CANCELADA" title="{{ c.motivo_cancelacion }}">Cancelada</span>{% endif %}</td>
+  <td class="text-end text-nowrap">
+    <a class="btn btn-sm btn-light" href="{% url 'capacitacion:constancia_pdf' c.pk %}" target="_blank" title="Ver"><i class="bi bi-eye"></i></a>
+    <a class="btn btn-sm btn-light" href="{% url 'capacitacion:constancia_pdf' c.pk %}?descargar=1" title="Descargar"><i class="bi bi-download"></i></a>
+    <a class="btn btn-sm btn-light" href="{% url 'verificar_codigo' c.codigo_verificacion %}" target="_blank" title="Verificación"><i class="bi bi-qr-code"></i></a>
+    {% if puede_administrar and c.vigente %}<button class="btn btn-sm btn-light text-danger" data-bs-toggle="modal" data-bs-target="#cancelar{{ c.pk }}" title="Cancelar"><i class="bi bi-x-octagon"></i></button>
+    <div class="modal fade text-start" id="cancelar{{ c.pk }}" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="{% url 'capacitacion:cancelar_constancia' c.pk %}">{% csrf_token %}
+      <div class="modal-header"><h5 class="modal-title">Cancelar constancia {{ c.folio }}</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body"><p class="small">La constancia dejará de ser válida y la verificación pública mostrará que fue cancelada. El folio no se reutiliza.</p><label class="form-label">Motivo</label><textarea class="form-control" name="motivo" rows="2" required></textarea></div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cerrar</button><button class="btn btn-danger">Cancelar constancia</button></div></form></div></div>{% endif %}
+  </td></tr>{% empty %}<tr><td colspan="7"><div class="vacio"><i class="bi bi-award"></i>No hay constancias emitidas.</div></td></tr>{% endfor %}
+</tbody></table></div>{% include "parciales/paginacion.html" %}</div>
+{% endblock %}
