@@ -94,7 +94,9 @@ class PantallasTest(BaseSigecap):
     def test_verificacion_publica(self):
         r = self.client.get(reverse("verificar_codigo", args=[self.constancia.codigo_verificacion]))
         self.assertContains(r, "Constancia válida")
-        self.assertContains(self.client.get(reverse("verificar") + f"?folio={self.constancia.folio}"), self.constancia.nombre_participante)
+        from capacitacion.views import nombre_protegido
+
+        self.assertContains(self.client.get(reverse("verificar") + f"?folio={self.constancia.folio}"), nombre_protegido(self.constancia.nombre_participante))
         self.assertContains(self.client.get(reverse("verificar") + "?folio=NO-EXISTE"), "No se encontró")
 
 

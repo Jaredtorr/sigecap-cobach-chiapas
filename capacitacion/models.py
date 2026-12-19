@@ -68,11 +68,14 @@ class Curso(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.clave:
-            anio = (self.fecha_inicio or timezone.localdate()).year
+            from core.models import asegurar_consecutivo, siguiente_consecutivo, ultimo_numero
+
+            prefijo = f"CAP-{(self.fecha_inicio or timezone.localdate()).year}-"
+            inicial = lambda: ultimo_numero(Curso.objects, "clave", prefijo)  # noqa: E731
+            asegurar_consecutivo(prefijo, inicial)
             with transaction.atomic():
-                ultimo = Curso.objects.select_for_update().filter(clave__startswith=f"CAP-{anio}-").order_by("-clave").first()
-                n = int(ultimo.clave.split("-")[-1]) + 1 if ultimo else 1
-                self.clave = f"CAP-{anio}-{n:03d}"
+                n = siguiente_consecutivo(prefijo, inicial)
+                self.clave = f"{prefijo}{n:03d}"
                 super().save(*args, **kwargs)
                 return
         super().save(*args, **kwargs)
@@ -192,10 +195,26 @@ class Constancia(models.Model):
     def __str__(self):
         return f"{self.folio} · {self.nombre_participante}"
 
+    @staticmethod
+    def _prefijo_folio() -> str:
+        return f"COBACH-DTEPD-{timezone.localdate().year}-"
+
     @classmethod
-    @transaction.atomic
     def emitir(cls, inscripcion: Inscripcion, usuario) -> "Constancia":
         """Emite la constancia si el participante cumple los requisitos (una sola por inscripción)."""
+        from core.models import asegurar_consecutivo, ultimo_numero
+
+        prefijo = cls._prefijo_folio()
+        asegurar_consecutivo(prefijo, lambda: ultimo_numero(cls.objects, "folio", prefijo))
+        return cls._emitir(inscripcion, usuario)
+
+    @classmethod
+    @transaction.atomic
+    def _emitir(cls, inscripcion: Inscripcion, usuario) -> "Constancia":
+        from core.models import siguiente_consecutivo, ultimo_numero
+
+        # Bloquea la inscripción: si dos usuarios emiten la misma constancia a la vez, solo se crea una.
+        Inscripcion.objects.select_for_update().filter(pk=inscripcion.pk).first()
         existente = cls.objects.filter(inscripcion=inscripcion).first()
         if existente:
             return existente
@@ -206,11 +225,10 @@ class Constancia(models.Model):
                 f"({resumen['porcentaje']} % de {inscripcion.curso.asistencia_minima} % requerido)."
             )
         curso = inscripcion.curso
-        anio = timezone.localdate().year
-        ultimo = cls.objects.select_for_update().filter(folio__startswith=f"COBACH-DTEPD-{anio}-").order_by("-folio").first()
-        n = int(ultimo.folio.split("-")[-1]) + 1 if ultimo else 1
+        prefijo = cls._prefijo_folio()
+        n = siguiente_consecutivo(prefijo, lambda: ultimo_numero(cls.objects, "folio", prefijo))
         return cls.objects.create(
-            folio=f"COBACH-DTEPD-{anio}-{n:05d}",
+            folio=f"{prefijo}{n:05d}",
             inscripcion=inscripcion,
             tipo=curso.tipo_constancia,
             nombre_participante=inscripcion.trabajador.nombre_completo,

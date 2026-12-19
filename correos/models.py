@@ -74,11 +74,14 @@ class SolicitudCorreo(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.folio:
-            anio = timezone.localdate().year
+            from core.models import asegurar_consecutivo, siguiente_consecutivo, ultimo_numero
+
+            prefijo = f"SOL-{timezone.localdate().year}-"
+            inicial = lambda: ultimo_numero(SolicitudCorreo.objects, "folio", prefijo)  # noqa: E731
+            asegurar_consecutivo(prefijo, inicial)
             with transaction.atomic():
-                ultimo = SolicitudCorreo.objects.select_for_update().filter(folio__startswith=f"SOL-{anio}-").order_by("-folio").first()
-                consecutivo = int(ultimo.folio.split("-")[-1]) + 1 if ultimo else 1
-                self.folio = f"SOL-{anio}-{consecutivo:05d}"
+                n = siguiente_consecutivo(prefijo, inicial)
+                self.folio = f"{prefijo}{n:05d}"
                 super().save(*args, **kwargs)
                 return
         super().save(*args, **kwargs)

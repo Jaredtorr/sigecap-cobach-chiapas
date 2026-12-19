@@ -88,7 +88,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now sigecap
 sudo ln -s /etc/nginx/sites-available/sigecap /etc/nginx/sites-enabled/ && sudo systemctl reload nginx
 ```
 
-Detrás de un proxy con HTTPS agrega en `config/settings.py`: `SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")`.
+Con `SIGECAP_DEBUG=0` el sistema redirige todo a HTTPS y reconoce el encabezado `X-Forwarded-Proto` que envía Nginx (por eso la configuración de Nginx de arriba lo incluye). Si temporalmente el servidor no tiene certificado, define `SIGECAP_HTTPS=0`.
 
 ## 3. Usuarios y roles
 

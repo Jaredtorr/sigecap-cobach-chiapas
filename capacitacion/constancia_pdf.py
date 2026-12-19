@@ -8,6 +8,7 @@ Genera la constancia en tamaño carta horizontal con:
 - folio único y código QR que lleva a la página pública de verificación.
 """
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 from django.conf import settings
 from django.urls import reverse
@@ -125,9 +126,9 @@ def dibujar_constancia(c, constancia):
 
     verbo = "por haber acreditado satisfactoriamente el curso" if constancia.tipo == "ACREDITACION" else "por su participación en el curso"
     texto = (
-        f"{verbo}<br/><font name='Helvetica-Bold' size='15' color='#0E0D71'>«{constancia.nombre_curso}»</font><br/>"
-        f"con una duración de <b>{constancia.duracion_horas} horas</b>, impartido en modalidad <b>{constancia.modalidad.lower()}</b> "
-        f"del <b>{constancia.periodo.replace(' al ', '</b> al <b>')}</b>."
+        f"{verbo}<br/><font name='Helvetica-Bold' size='15' color='#0E0D71'>«{escape(constancia.nombre_curso)}»</font><br/>"
+        f"con una duración de <b>{constancia.duracion_horas} horas</b>, impartido en modalidad <b>{escape(constancia.modalidad.lower())}</b> "
+        f"del <b>{escape(constancia.periodo).replace(' al ', '</b> al <b>')}</b>."
     )
     estilo = ParagraphStyle("cuerpo", fontName="Helvetica", fontSize=12, leading=20, alignment=1, textColor=GRIS)
     p = Paragraph(texto, estilo)

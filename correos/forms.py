@@ -33,8 +33,21 @@ class SolicitudForm(BootstrapFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["trabajador"].queryset = Trabajador.objects.filter(activo=True).select_related("centro")
-        self.fields["trabajador"].label_from_instance = lambda t: f"{t.nombre_completo} · {t.numero_empleado} · {t.centro.nombre}"
+        # Con miles de trabajadores una lista desplegable sería enorme: se usa un buscador (campo oculto + búsqueda en vivo).
+        campo = self.fields["trabajador"]
+        campo.queryset = Trabajador.objects.filter(activo=True).select_related("centro")
+        campo.widget = forms.HiddenInput()
+        campo.error_messages["invalid_choice"] = "Elige un trabajador activo de la lista de resultados."
+        self.trabajador_elegido = self._trabajador_inicial()
+
+    def _trabajador_inicial(self):
+        valor = self.data.get(self.add_prefix("trabajador")) if self.is_bound else self.initial.get("trabajador") or self.instance.trabajador_id
+        if not valor:
+            return None
+        try:
+            return Trabajador.objects.select_related("centro").filter(pk=int(getattr(valor, "pk", valor))).first()
+        except (TypeError, ValueError):
+            return None
 
     def clean(self):
         datos = super().clean()

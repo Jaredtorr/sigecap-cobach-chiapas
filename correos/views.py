@@ -120,6 +120,25 @@ class SolicitudDetailView(PermisoMixin, View):
         return render(request, self.template_name, self._contexto(solicitud, form))
 
 
+class BuscarTrabajadorView(PermisoMixin, View):
+    """Búsqueda en vivo de personal activo para los formularios (máximo 15 resultados)."""
+
+    permiso = "editar"
+
+    def get(self, request):
+        from django.http import JsonResponse
+
+        q = request.GET.get("q", "").strip()[:60]
+        if len(q) < 2:
+            return JsonResponse({"resultados": []})
+        qs = Trabajador.objects.filter(activo=True).select_related("centro")
+        for palabra in q.split()[:4]:
+            qs = qs.filter(Q(nombre__icontains=palabra) | Q(primer_apellido__icontains=palabra) | Q(segundo_apellido__icontains=palabra) | Q(numero_empleado__icontains=palabra))
+        resultados = [{"id": t.pk, "texto": f"{t.nombre_completo} · {t.numero_empleado}", "centro": t.centro.nombre,
+                       "correo": t.correo_institucional or ""} for t in qs.order_by("primer_apellido", "nombre")[:15]]
+        return JsonResponse({"resultados": resultados})
+
+
 class SugerirCorreoView(PermisoMixin, View):
     """Devuelve una sugerencia de correo para el trabajador elegido (usado por el formulario)."""
 

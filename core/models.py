@@ -51,3 +51,60 @@ class Bitacora(models.Model):
 
     def __str__(self):
         return f"{self.fecha:%d/%m/%Y %H:%M} · {self.usuario} · {self.accion}"
+
+
+class Consecutivo(models.Model):
+    """
+    Contador de folios (solicitudes, cursos, constancias).
+    Se bloquea la fila mientras se asigna el número, así dos usuarios
+    que guardan al mismo tiempo nunca reciben el mismo folio.
+    """
+
+    clave = models.CharField(max_length=40, primary_key=True)
+    ultimo = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = "consecutivo de folios"
+        verbose_name_plural = "consecutivos de folios"
+
+    def __str__(self):
+        return f"{self.clave}: {self.ultimo}"
+
+
+def asegurar_consecutivo(clave: str, inicial=lambda: 0) -> None:
+    """
+    Crea el contador si aún no existe. Debe llamarse ANTES de abrir la transacción que
+    asigna el folio: así su creación se confirma de inmediato y no deja bloqueos que
+    provoquen interbloqueos (deadlocks) cuando varios usuarios guardan a la vez.
+    """
+    from django.db import IntegrityError, transaction
+
+    if Consecutivo.objects.filter(clave=clave).exists():
+        return
+    try:
+        with transaction.atomic():
+            Consecutivo.objects.create(clave=clave, ultimo=inicial())
+    except IntegrityError:
+        pass  # otro proceso lo creó al mismo tiempo
+
+
+def siguiente_consecutivo(clave: str, inicial=lambda: 0) -> int:
+    """
+    Devuelve el siguiente número para `clave` bloqueando la fila del contador,
+    de modo que dos usuarios que guardan al mismo tiempo nunca reciben el mismo folio.
+    `inicial` calcula el último número ya usado si el contador no existía.
+    """
+    from django.db import transaction
+
+    asegurar_consecutivo(clave, inicial)
+    with transaction.atomic():
+        contador = Consecutivo.objects.select_for_update().get(clave=clave)
+        contador.ultimo += 1
+        contador.save(update_fields=["ultimo"])
+        return contador.ultimo
+
+
+def ultimo_numero(queryset, campo: str, prefijo: str) -> int:
+    """Último consecutivo usado en `campo` con el formato PREFIJO-00001."""
+    valor = queryset.filter(**{f"{campo}__startswith": prefijo}).order_by(f"-{campo}").values_list(campo, flat=True).first()
+    return int(valor.rsplit("-", 1)[-1]) if valor else 0

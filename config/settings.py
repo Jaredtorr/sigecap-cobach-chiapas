@@ -59,8 +59,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    "core.middleware.InactividadMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "core.middleware.InactividadMiddleware",  # después de mensajes: avisa al cerrar la sesión por inactividad
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -154,6 +154,9 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = env_bool("SIGECAP_HTTPS", True)
     CSRF_COOKIE_SECURE = env_bool("SIGECAP_HTTPS", True)
     SECURE_HSTS_SECONDS = 31536000 if env_bool("SIGECAP_HTTPS", True) else 0
+    # Redirige http → https y reconoce el HTTPS que termina en Nginx (proxy inverso).
+    SECURE_SSL_REDIRECT = env_bool("SIGECAP_HTTPS", True)
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # --------------------------------------------------------------------------- #
 #  Idioma, zona horaria y archivos

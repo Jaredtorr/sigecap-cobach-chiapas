@@ -24,7 +24,13 @@ def _personal(filtros: dict):
 
 
 def _dataframe_personal(filtros: dict) -> pd.DataFrame:
-    """Personal activo con su centro, zona, género, tipo, correo y si está capacitado."""
+    """Personal activo con su centro, zona, género, tipo, correo y si está capacitado (se calcula una vez por petición)."""
+    if "_df_personal" not in filtros:
+        filtros["_df_personal"] = _calcular_dataframe_personal(filtros)
+    return filtros["_df_personal"]
+
+
+def _calcular_dataframe_personal(filtros: dict) -> pd.DataFrame:
     anio = filtros.get("anio")
     capacitados = Constancia.objects.filter(vigente=True)
     if anio:
@@ -165,23 +171,30 @@ def reporte_solicitudes(filtros):
 
 
 def reporte_cursos(filtros):
-    cursos = Curso.objects.exclude(estado=Curso.Estado.CANCELADO)
+    """Participación por curso con 3 consultas en total (sin importar cuántos cursos haya)."""
+    cursos = list(Curso.objects.exclude(estado=Curso.Estado.CANCELADO).order_by("fecha_inicio"))
     if filtros.get("anio"):
-        cursos = cursos.filter(fecha_inicio__year=filtros["anio"])
+        cursos = [c for c in cursos if c.fecha_inicio.year == filtros["anio"]]
+    ids = [c.pk for c in cursos]
+    sesiones = dict(Curso.objects.filter(pk__in=ids).annotate(n=Count("sesiones")).values_list("pk", "n"))
+    inscritos = Inscripcion.objects.filter(curso_id__in=ids, estado=Inscripcion.Estado.INSCRITO)
+    if filtros.get("coordinacion"):
+        inscritos = inscritos.filter(trabajador__centro__coordinacion=filtros["coordinacion"])
+    por_curso = {}
+    for curso_id, genero, presentes in inscritos.annotate(presentes=Count("asistencias", filter=Q(asistencias__presente=True))).values_list("curso_id", "trabajador__genero", "presentes"):
+        por_curso.setdefault(curso_id, []).append((genero, presentes))
+    constancias = dict(Constancia.objects.filter(inscripcion__in=inscritos, vigente=True).values("inscripcion__curso_id").annotate(n=Count("id")).values_list("inscripcion__curso_id", "n"))
+
     filas = []
-    for curso in cursos.order_by("fecha_inicio"):
-        inscritos = Inscripcion.objects.filter(curso=curso, estado=Inscripcion.Estado.INSCRITO)
-        if filtros.get("coordinacion"):
-            inscritos = inscritos.filter(trabajador__centro__coordinacion=filtros["coordinacion"])
-        datos = inscritos.annotate(presentes=Count("asistencias", filter=Q(asistencias__presente=True))).values("presentes", "trabajador__genero")
-        total_sesiones = curso.sesiones.count()
+    for curso in cursos:
+        datos = por_curso.get(curso.pk, [])
+        total_sesiones = sesiones.get(curso.pk, 0)
         n = len(datos)
-        asistentes = sum(1 for d in datos if d["presentes"] > 0)
-        acreditados = sum(1 for d in datos if total_sesiones and d["presentes"] * 100 / total_sesiones >= curso.asistencia_minima)
-        constancias = Constancia.objects.filter(inscripcion__in=inscritos, vigente=True).count()
+        asistentes = sum(1 for _, p in datos if p > 0)
+        acreditados = sum(1 for _, p in datos if total_sesiones and p * 100 / total_sesiones >= curso.asistencia_minima)
         filas.append([curso.clave, curso.nombre, curso.get_modalidad_display(), curso.periodo, curso.duracion_horas,
-                      sum(1 for d in datos if d["trabajador__genero"] == "H"), sum(1 for d in datos if d["trabajador__genero"] == "M"),
-                      n, asistentes, acreditados, _pct(acreditados, n), constancias])
+                      sum(1 for g, _ in datos if g == "H"), sum(1 for g, _ in datos if g == "M"),
+                      n, asistentes, acreditados, _pct(acreditados, n), constancias.get(curso.pk, 0)])
     if filas:
         filas.append(["", "TOTAL", "", "", sum(f[4] for f in filas), sum(f[5] for f in filas), sum(f[6] for f in filas), sum(f[7] for f in filas),
                       sum(f[8] for f in filas), sum(f[9] for f in filas), _pct(sum(f[9] for f in filas), sum(f[7] for f in filas)), sum(f[11] for f in filas)])

@@ -4,6 +4,14 @@
 <div class="encabezado"><div><h1>{% if object %}Editar solicitud {{ object.folio }}{% else %}Nueva solicitud de correo institucional{% endif %}</h1><p>El folio se asigna automáticamente. Si el trabajador no aparece, primero regístralo en el <a href="{% url 'personal:nuevo' %}">padrón</a>.</p></div></div>
 <div class="card" style="max-width:980px"><div class="card-body p-4">
   <form method="post" novalidate>{% csrf_token %}
+    <div class="mb-3 position-relative" id="buscador">
+      <label class="form-label" for="buscar_trabajador">Trabajador <span class="text-danger">*</span></label>
+      <input type="search" class="form-control {% if form.trabajador.errors %}is-invalid{% endif %}" id="buscar_trabajador" autocomplete="off"
+             placeholder="Escribe nombre, apellido o número de empleado" value="{% if form.trabajador_elegido %}{{ form.trabajador_elegido.nombre_completo }} · {{ form.trabajador_elegido.numero_empleado }}{% endif %}">
+      <div class="list-group position-absolute w-100 shadow-sm d-none" id="resultados_trabajador" style="z-index:1050;max-height:320px;overflow:auto"></div>
+      <div class="form-text" id="trabajador_detalle">{% if form.trabajador_elegido %}{{ form.trabajador_elegido.centro.nombre }}{% if form.trabajador_elegido.correo_institucional %} · correo actual: {{ form.trabajador_elegido.correo_institucional }}{% endif %}{% else %}Escribe al menos 2 letras y elige de la lista.{% endif %}</div>
+      {% if form.trabajador.errors %}<ul class="errorlist">{% for e in form.trabajador.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+    </div>
     {% include "parciales/campos.html" with form=form anchos_completos="observaciones" %}
     <div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Guardar solicitud</button><a class="btn btn-light" href="{% url 'correos:lista' %}">Cancelar</a></div>
   </form>
@@ -11,6 +19,46 @@
 {% endblock %}
 {% block scripts %}
 <script>
+// Buscador de trabajador (sustituye a una lista con miles de nombres).
+(function () {
+  const entrada = document.getElementById("buscar_trabajador"), lista = document.getElementById("resultados_trabajador");
+  const oculto = document.getElementById("id_trabajador"), detalle = document.getElementById("trabajador_detalle");
+  let temporizador, peticion = 0;
+  function limpiar() { lista.classList.add("d-none"); lista.replaceChildren(); }
+  entrada.addEventListener("input", () => {
+    oculto.value = "";
+    clearTimeout(temporizador);
+    const q = entrada.value.trim();
+    if (q.length < 2) { limpiar(); return; }
+    temporizador = setTimeout(async () => {
+      const mia = ++peticion;
+      const r = await fetch("{% url 'correos:buscar_trabajador' %}?q=" + encodeURIComponent(q), {credentials: "same-origin"});
+      if (!r.ok || mia !== peticion) return;
+      const datos = await r.json();
+      lista.replaceChildren();
+      if (!datos.resultados.length) {
+        const vacio = document.createElement("div"); vacio.className = "list-group-item small text-secondary"; vacio.textContent = "Sin coincidencias entre el personal activo.";
+        lista.appendChild(vacio);
+      }
+      for (const t of datos.resultados) {
+        const b = document.createElement("button"); b.type = "button"; b.className = "list-group-item list-group-item-action";
+        const nombre = document.createElement("div"); nombre.className = "fw-semibold small"; nombre.textContent = t.texto;
+        const centro = document.createElement("div"); centro.className = "small text-secondary"; centro.textContent = t.centro + (t.correo ? " · " + t.correo : "");
+        b.append(nombre, centro);
+        b.addEventListener("click", () => {
+          oculto.value = t.id; entrada.value = t.texto;
+          detalle.textContent = t.centro + (t.correo ? " · correo actual: " + t.correo : "");
+          entrada.classList.remove("is-invalid"); limpiar();
+          oculto.dispatchEvent(new Event("change"));
+        });
+        lista.appendChild(b);
+      }
+      lista.classList.remove("d-none");
+    }, 250);
+  });
+  document.addEventListener("click", (e) => { if (!document.getElementById("buscador").contains(e.target)) limpiar(); });
+})();
+
 // Sugiere el correo institucional (nombre.apellido@dominio) al elegir trabajador.
 (function () {
   const trabajador = document.getElementById("id_trabajador"), tipo = document.getElementById("id_tipo"), correo = document.getElementById("id_correo_propuesto");

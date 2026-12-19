@@ -32,7 +32,7 @@ class CursoListView(PermisoMixin, ListView):
             n_inscritos=Count("inscripciones", filter=Q(inscripciones__estado=Inscripcion.Estado.INSCRITO), distinct=True),
             n_sesiones=Count("sesiones", distinct=True),
             n_constancias=Count("inscripciones__constancia", distinct=True),
-        )
+        ).order_by("-fecha_inicio", "-pk")
         if self.filtro.is_valid():
             d = self.filtro.cleaned_data
             if d.get("q"):
@@ -388,6 +388,12 @@ class CancelarConstanciaView(PermisoMixin, View):
 # --------------------------------------------------------------------------- #
 #  Verificación pública (sin iniciar sesión)
 # --------------------------------------------------------------------------- #
+def nombre_protegido(nombre: str) -> str:
+    """«José Ramos Martínez» → «José R. M.». Evita sacar nombres completos probando folios consecutivos."""
+    partes = nombre.split()
+    return " ".join([partes[0]] + [f"{p[0]}." for p in partes[1:]]) if partes else ""
+
+
 def verificar(request, codigo=None):
     constancia, buscado = None, False
     folio = request.GET.get("folio", "").strip().upper()
@@ -397,4 +403,8 @@ def verificar(request, codigo=None):
     elif folio:
         buscado = True
         constancia = Constancia.objects.filter(folio=folio).first()
-    return render(request, "capacitacion/verificar.html", {"constancia": constancia, "buscado": buscado, "folio": folio})
+    nombre = ""
+    if constancia:
+        # Con el código QR (imposible de adivinar) se muestra el nombre completo; con solo el folio, abreviado.
+        nombre = constancia.nombre_participante if codigo else nombre_protegido(constancia.nombre_participante)
+    return render(request, "capacitacion/verificar.html", {"constancia": constancia, "buscado": buscado, "folio": folio, "nombre": nombre, "por_qr": bool(codigo)})

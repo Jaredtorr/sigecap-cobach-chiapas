@@ -17,7 +17,7 @@
       <div class="d-flex align-items-center gap-3 mb-3"><i class="bi bi-patch-check-fill text-success" style="font-size:2.6rem"></i><div><h2 class="h4 fw-bold text-success mb-0">Constancia válida</h2><div class="text-secondary">Emitida por el Colegio de Bachilleres de Chiapas</div></div></div>
       <dl class="row mb-0">
         <dt class="col-sm-4">Folio</dt><dd class="col-sm-8 fw-semibold">{{ constancia.folio }}</dd>
-        <dt class="col-sm-4">Otorgada a</dt><dd class="col-sm-8">{{ constancia.nombre_participante }}</dd>
+        <dt class="col-sm-4">Otorgada a</dt><dd class="col-sm-8">{{ nombre }}{% if not por_qr %} <span class="small text-secondary">(abreviado; el código QR muestra el nombre completo)</span>{% endif %}</dd>
         <dt class="col-sm-4">Curso</dt><dd class="col-sm-8">{{ constancia.nombre_curso }}</dd>
         <dt class="col-sm-4">Tipo</dt><dd class="col-sm-8">{{ constancia.get_tipo_display }}</dd>
         <dt class="col-sm-4">Duración</dt><dd class="col-sm-8">{{ constancia.duracion_horas }} horas · {{ constancia.modalidad }}</dd>

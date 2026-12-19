@@ -5,6 +5,7 @@ Todos los listados y reportes del sistema usan estas dos funciones para que
 los archivos tengan el mismo formato institucional.
 """
 from io import BytesIO
+from xml.sax.saxutils import escape
 
 import pandas as pd
 from django.conf import settings
@@ -51,6 +52,7 @@ def a_excel(titulo: str, columnas: list[str], filas: list[list], descripcion: st
             ws["A3"].font = Font(italic=True, size=9, color="555555")
 
             borde = Border(*(Side(style="thin", color="C3C7FD"),) * 4)
+            relleno = PatternFill("solid", fgColor="F3F4FF")
             for celda in ws[5]:
                 celda.font = Font(bold=True, color="FFFFFF")
                 celda.fill = PatternFill("solid", fgColor=AZUL)
@@ -58,12 +60,16 @@ def a_excel(titulo: str, columnas: list[str], filas: list[list], descripcion: st
                 celda.border = borde
             for i, fila in enumerate(ws.iter_rows(min_row=6, max_row=ws.max_row), start=0):
                 for celda in fila:
+                    if celda.data_type == "f":
+                        # Inyección de fórmulas: un dato que empieza con «=» se guarda como texto, nunca como fórmula.
+                        celda.data_type = "s"
                     celda.border = borde
                     if i % 2:
-                        celda.fill = PatternFill("solid", fgColor="F3F4FF")
+                        celda.fill = relleno
 
             for idx, col in enumerate(cols, start=1):
-                largo = max([len(str(col))] + [len(str(v)) for v in df.iloc[:, idx - 1].tolist()]) if len(df) else len(str(col))
+                muestra = df.iloc[:2000, idx - 1].tolist()  # el ancho se calcula con las primeras filas
+                largo = max([len(str(col))] + [len(str(v)) for v in muestra])
                 ws.column_dimensions[get_column_letter(idx)].width = min(max(12, largo + 2), 60)
             ws.freeze_panes = "A6"
             if len(df):
@@ -92,6 +98,14 @@ def _encabezado_pie(canvas, doc, titulo: str):
     canvas.restoreState()
 
 
+FILAS_POR_BLOQUE = 40
+
+
+def texto_seguro(valor) -> str:
+    """Convierte un valor en texto que ReportLab muestra tal cual (sin interpretar etiquetas)."""
+    return escape("" if valor is None else str(valor))
+
+
 def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str = "", horizontal: bool = True,
           anchos: list[float] | None = None, resumen: list[tuple[str, str]] | None = None) -> HttpResponse:
     """Genera un PDF con tabla y formato institucional."""
@@ -104,31 +118,45 @@ def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str 
     estilo_celda = ParagraphStyle("c", fontName="Helvetica", fontSize=7.8, leading=9.5)
     estilo_head = ParagraphStyle("h", fontName="Helvetica-Bold", fontSize=7.8, leading=9.5, textColor=colors.white)
 
-    elementos = [Paragraph(titulo, estilo_titulo)]
+    elementos = [Paragraph(texto_seguro(titulo), estilo_titulo)]
     if descripcion:
-        elementos.append(Paragraph(descripcion, estilo_desc))
+        elementos.append(Paragraph(texto_seguro(descripcion), estilo_desc))
     if resumen:
-        t = Table([[Paragraph(f"<b>{k}</b>", estilo_celda), Paragraph(str(v), estilo_celda)] for k, v in resumen], hAlign="LEFT")
+        t = Table([[Paragraph(f"<b>{texto_seguro(k)}</b>", estilo_celda), Paragraph(texto_seguro(v), estilo_celda)] for k, v in resumen], hAlign="LEFT")
         t.setStyle(TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#C3C7FD")), ("INNERGRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#C3C7FD")),
                                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#" + AZUL_CLARO))]))
         elementos += [t, Spacer(1, 8)]
 
-    datos = [[Paragraph(str(c), estilo_head) for c in columnas]]
-    datos += [[Paragraph("" if v is None else str(v), estilo_celda) for v in fila] for fila in filas]
-    if not filas:
-        datos.append([Paragraph("Sin registros con los filtros seleccionados.", estilo_celda)] + [""] * (len(columnas) - 1))
-
+    # El texto se escapa: ReportLab interpreta <etiquetas>, y un nombre con «<» rompería el PDF o cambiaría su formato.
     ancho_util = pagina[0] - doc.leftMargin - doc.rightMargin
-    col_widths = [ancho_util * a for a in anchos] if anchos else None
-    tabla = Table(datos, repeatRows=1, colWidths=col_widths)
-    tabla.setStyle(TableStyle([
+    col_widths = [ancho_util * a for a in anchos] if anchos else [ancho_util / max(len(columnas), 1)] * len(columnas)
+    # Caracteres que caben en cada columna sin ajustar línea (aprox. para Helvetica 7.8 pt).
+    caben = [max(4, int((w - 6) / (7.8 * 0.52))) for w in col_widths]
+
+    def celda(valor, col):
+        texto = "" if valor is None else str(valor)
+        # Texto corto: cadena simple (rápida, ReportLab no la interpreta). Largo: párrafo escapado que ajusta línea.
+        return texto if len(texto) <= caben[col] else Paragraph(texto_seguro(texto), estilo_celda)
+
+    encabezado = [Paragraph(texto_seguro(c), estilo_head) for c in columnas]
+    cuerpo = [[celda(v, i) for i, v in enumerate(fila)] for fila in filas]
+    if not filas:
+        cuerpo.append([Paragraph("Sin registros con los filtros seleccionados.", estilo_celda)] + [""] * (len(columnas) - 1))
+
+    estilo_tabla = TableStyle([
+        ("FONT", (0, 1), (-1, -1), "Helvetica", 7.8),
         ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#" + AZUL)),
         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, colors.HexColor("#F3F4FF")]),
         ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#C3C7FD")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-    ]))
-    elementos.append(tabla)
+    ])
+    # Una sola tabla con miles de filas es muy lenta en ReportLab (al partirla en páginas);
+    # se arma en bloques que se ven como una sola tabla continua.
+    for i in range(0, len(cuerpo), FILAS_POR_BLOQUE):
+        tabla = Table([encabezado] + cuerpo[i:i + FILAS_POR_BLOQUE], repeatRows=1, colWidths=col_widths)
+        tabla.setStyle(estilo_tabla)
+        elementos.append(tabla)
     doc.build(elementos, onFirstPage=lambda c, d: _encabezado_pie(c, d, titulo), onLaterPages=lambda c, d: _encabezado_pie(c, d, titulo))
 
     response = HttpResponse(buffer.getvalue(), content_type="application/pdf")
