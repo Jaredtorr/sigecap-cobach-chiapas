@@ -1,8 +1,3 @@
-"""
-Pruebas de ataque más agresivas: datos basura y extremos (fuzzing), abuso de recursos,
-manipulación de peticiones, fijación de sesión, asignación masiva de campos y
-suplantación de IP. Ninguna debe provocar un error 500 ni saltarse permisos.
-"""
 import random
 import string
 from datetime import timedelta
@@ -55,7 +50,6 @@ class BaseAtaque(TestCase):
 
 
 class FuzzingTest(BaseAtaque):
-    """Manda basura a cada formulario y filtro: el sistema debe responder 200/302/400/404, nunca 500."""
 
     def comprobar(self, metodo, url, datos):
         r = getattr(self.client, metodo)(url, datos)
@@ -88,7 +82,7 @@ class FuzzingTest(BaseAtaque):
         for url, campos in formularios.items():
             for valor in BASURA:
                 self.comprobar("post", url, {c: valor for c in campos})
-            for _ in range(15):  # combinaciones aleatorias
+            for _ in range(15):
                 self.comprobar("post", url, {c: rnd.choice(BASURA) for c in campos})
 
     def test_acciones_con_datos_invalidos(self):
@@ -119,7 +113,6 @@ class FuzzingTest(BaseAtaque):
 
 class AbusoDeRecursosTest(BaseAtaque):
     def test_curso_con_fechas_absurdas(self):
-        """Un periodo de miles de años generaría millones de sesiones y tumbaría el servidor."""
         self.client.force_login(self.operador)
         hoy = timezone.localdate()
         datos = {"nombre": "Curso eterno", "objetivo": "x", "modalidad": "PRESENCIAL", "fecha_inicio": hoy.isoformat(), "fecha_fin": "9999-12-31",
@@ -143,7 +136,6 @@ class AbusoDeRecursosTest(BaseAtaque):
         self.assertFalse(Curso.objects.filter(nombre="C").exists())
 
     def test_importacion_con_demasiadas_filas(self):
-        """Un Excel con cientos de miles de filas no debe procesarse completo en una sola petición."""
         wb = Workbook(write_only=True)
         ws = wb.create_sheet("Padron")
         ws.append(["numero_empleado", "nombre", "primer_apellido", "segundo_apellido", "genero", "tipo_personal", "puesto", "clave_centro", "correo_personal", "telefono", "correo_institucional"])
@@ -169,11 +161,10 @@ class ManipulacionTest(BaseAtaque):
         for url in [reverse("capacitacion:emitir_constancias", args=[self.curso.pk]), reverse("capacitacion:cancelar_constancia", args=[Constancia.objects.first().pk]),
                     reverse("capacitacion:cambiar_inscripcion", args=[self.curso.inscripciones.first().pk]), reverse("capacitacion:sesiones", args=[self.curso.pk])]:
             with self.subTest(url=url):
-                self.assertEqual(self.client.get(url).status_code, 405)  # acciones que cambian datos nunca por GET
+                self.assertEqual(self.client.get(url).status_code, 405)
         self.assertEqual(self.client.delete(reverse("personal:detalle", args=[self.trabajador.pk])).status_code, 405)
 
     def test_asignacion_masiva_de_campos(self):
-        """Mandar campos extra (is_superuser, folio, vigente…) no debe tener efecto."""
         self.client.force_login(self.admin)
         r = self.client.post(reverse("core:usuario_nuevo"), {"username": "colado", "first_name": "A", "last_name": "B", "email": "", "is_active": "on", "rol": "Consulta",
                                                              "area": "", "password": "Xy.Segura2026", "is_superuser": "on", "is_staff": "on"})
@@ -196,7 +187,7 @@ class ManipulacionTest(BaseAtaque):
 
                 self.assertEqual(r.status_code, 302)
                 final = urlsplit(urljoin("http://testserver/entrar/", r["Location"]))
-                self.assertEqual(final.netloc, "testserver")  # el navegador se queda en el sistema
+                self.assertEqual(final.netloc, "testserver")
                 self.assertIn(final.scheme, ("http", "https"))
 
     def test_cabecera_host_falsa(self):
@@ -204,16 +195,14 @@ class ManipulacionTest(BaseAtaque):
         self.assertEqual(r.status_code, 400)
 
     def test_ip_falsa_no_salta_el_bloqueo(self):
-        """Cambiar X-Forwarded-For en cada intento no debe permitir probar contraseñas sin límite."""
         for i in range(8):
             self.client.post(reverse("core:login"), {"username": "operador_a", "password": f"mal{i}"}, HTTP_X_FORWARDED_FOR=f"10.0.0.{i}")
         r = self.client.post(reverse("core:login"), {"username": "operador_a", "password": PASSWORD}, HTTP_X_FORWARDED_FOR="10.9.9.9")
         self.assertNotIn("_auth_user_id", self.client.session)
-        self.assertFalse(IntentoLogin.objects.filter(ip__startswith="10.").exists())  # la bitácora no registra IPs inventadas
+        self.assertFalse(IntentoLogin.objects.filter(ip__startswith="10.").exists())
         self.assertEqual(r.status_code, 200)
 
     def test_bloqueo_por_ip_contra_muchas_cuentas(self):
-        """Un atacante que prueba una contraseña contra muchas cuentas queda bloqueado por IP."""
         for n in range(25):
             self.client.post(reverse("core:login"), {"username": f"usuario{n}", "password": "Password1"})
         r = self.client.post(reverse("core:login"), {"username": "consulta_a", "password": PASSWORD})
@@ -223,7 +212,6 @@ class ManipulacionTest(BaseAtaque):
 
 class SesionAvanzadaTest(BaseAtaque):
     def test_fijacion_de_sesion(self):
-        """El identificador de sesión cambia al iniciar sesión (un atacante no puede plantar uno)."""
         self.client.get(reverse("core:login"))
         self.client.cookies["sessionid"] = "sesionplantadaporatacante123456"
         self.client.post(reverse("core:login"), {"username": "consulta_a", "password": PASSWORD})
@@ -235,7 +223,7 @@ class SesionAvanzadaTest(BaseAtaque):
         self.assertEqual(otra.get(reverse("core:panel")).status_code, 200)
         self.client.post(reverse("core:login"), {"username": "operador_a", "password": PASSWORD})
         self.client.post(reverse("core:password_cambiar"), {"old_password": PASSWORD, "new_password1": "Nueva.Clave2027", "new_password2": "Nueva.Clave2027"})
-        self.assertEqual(otra.get(reverse("core:panel")).status_code, 302)  # la sesión robada deja de servir
+        self.assertEqual(otra.get(reverse("core:panel")).status_code, 302)
 
     def test_desactivar_usuario_lo_saca(self):
         c = self.client_class()
@@ -266,7 +254,6 @@ class IntegridadTest(BaseAtaque):
         self.assertGreaterEqual(Bitacora.objects.count() - antes, 3)
 
     def test_no_se_borra_personal_con_historial(self):
-        """Los datos con historial no se pueden eliminar (se protegen constancias y solicitudes)."""
         from django.db.models.deletion import ProtectedError
 
         t = Constancia.objects.first().inscripcion.trabajador
@@ -281,7 +268,6 @@ class IntegridadTest(BaseAtaque):
             self.assertEqual(r.status_code, 200)
 
     def test_rango_aleatorio_de_cadenas(self):
-        """Mil cadenas aleatorias en la búsqueda pública de verificación."""
         rnd = random.Random(3)
         alfabeto = string.printable + "ñáéíóú😀\u0000"
         for _ in range(300):

@@ -10,7 +10,6 @@ from .models import SolicitudCorreo
 
 
 def sugerir_correo(trabajador: Trabajador) -> str:
-    """Propone nombre.apellido@dominio (sin acentos ni espacios)."""
     def limpio(texto: str) -> str:
         texto = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode()
         return "".join(ch for ch in texto.lower() if ch.isalnum())
@@ -33,7 +32,6 @@ class SolicitudForm(BootstrapFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Con miles de trabajadores una lista desplegable sería enorme: se usa un buscador (campo oculto + búsqueda en vivo).
         campo = self.fields["trabajador"]
         campo.queryset = Trabajador.objects.filter(activo=True).select_related("centro")
         campo.widget = forms.HiddenInput()

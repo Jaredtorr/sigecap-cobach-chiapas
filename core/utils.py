@@ -9,7 +9,6 @@ def ip_cliente(request) -> str | None:
 
 
 def registrar(request, accion: str, modulo: str, descripcion: str) -> None:
-    """Guarda una acción en la bitácora."""
     Bitacora.objects.create(
         usuario=request.user if request.user.is_authenticated else None,
         accion=accion,
@@ -20,10 +19,6 @@ def registrar(request, accion: str, modulo: str, descripcion: str) -> None:
 
 
 class PermisoMixin(AccessMixin):
-    """
-    Exige sesión iniciada y el permiso indicado (ver, exportar, editar o administrar).
-    Los permisos se verifican en el servidor en cada vista, no solo ocultando botones.
-    """
 
     permiso = "ver"
 
@@ -37,7 +32,6 @@ class PermisoMixin(AccessMixin):
 
 
 class BootstrapFormMixin:
-    """Agrega las clases de Bootstrap 5 a los campos del formulario."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

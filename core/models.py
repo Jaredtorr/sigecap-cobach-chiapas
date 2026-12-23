@@ -3,7 +3,6 @@ from django.db import models
 
 
 class Perfil(models.Model):
-    """Datos adicionales de los usuarios del sistema."""
 
     usuario = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="perfil")
     area = models.CharField("Área o departamento", max_length=150, blank=True)
@@ -21,7 +20,6 @@ class Perfil(models.Model):
 
 
 class IntentoLogin(models.Model):
-    """Intentos de inicio de sesión, para bloquear ataques de fuerza bruta."""
 
     usuario = models.CharField(max_length=150, db_index=True)
     ip = models.GenericIPAddressField(null=True, blank=True, db_index=True)
@@ -35,7 +33,6 @@ class IntentoLogin(models.Model):
 
 
 class Bitacora(models.Model):
-    """Registro de las acciones importantes (quién hizo qué y cuándo)."""
 
     usuario = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL)
     accion = models.CharField(max_length=60)
@@ -54,11 +51,6 @@ class Bitacora(models.Model):
 
 
 class Consecutivo(models.Model):
-    """
-    Contador de folios (solicitudes, cursos, constancias).
-    Se bloquea la fila mientras se asigna el número, así dos usuarios
-    que guardan al mismo tiempo nunca reciben el mismo folio.
-    """
 
     clave = models.CharField(max_length=40, primary_key=True)
     ultimo = models.PositiveIntegerField(default=0)
@@ -72,11 +64,6 @@ class Consecutivo(models.Model):
 
 
 def asegurar_consecutivo(clave: str, inicial=lambda: 0) -> None:
-    """
-    Crea el contador si aún no existe. Debe llamarse ANTES de abrir la transacción que
-    asigna el folio: así su creación se confirma de inmediato y no deja bloqueos que
-    provoquen interbloqueos (deadlocks) cuando varios usuarios guardan a la vez.
-    """
     from django.db import IntegrityError, transaction
 
     if Consecutivo.objects.filter(clave=clave).exists():
@@ -85,15 +72,10 @@ def asegurar_consecutivo(clave: str, inicial=lambda: 0) -> None:
         with transaction.atomic():
             Consecutivo.objects.create(clave=clave, ultimo=inicial())
     except IntegrityError:
-        pass  # otro proceso lo creó al mismo tiempo
+        pass
 
 
 def siguiente_consecutivo(clave: str, inicial=lambda: 0) -> int:
-    """
-    Devuelve el siguiente número para `clave` bloqueando la fila del contador,
-    de modo que dos usuarios que guardan al mismo tiempo nunca reciben el mismo folio.
-    `inicial` calcula el último número ya usado si el contador no existía.
-    """
     from django.db import transaction
 
     asegurar_consecutivo(clave, inicial)
@@ -105,6 +87,5 @@ def siguiente_consecutivo(clave: str, inicial=lambda: 0) -> int:
 
 
 def ultimo_numero(queryset, campo: str, prefijo: str) -> int:
-    """Último consecutivo usado en `campo` con el formato PREFIJO-00001."""
     valor = queryset.filter(**{f"{campo}__startswith": prefijo}).order_by(f"-{campo}").values_list(campo, flat=True).first()
     return int(valor.rsplit("-", 1)[-1]) if valor else 0

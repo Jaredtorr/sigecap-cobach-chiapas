@@ -19,7 +19,6 @@
 {% endblock %}
 {% block scripts %}
 <script>
-// Buscador de trabajador (sustituye a una lista con miles de nombres).
 (function () {
   const entrada = document.getElementById("buscar_trabajador"), lista = document.getElementById("resultados_trabajador");
   const oculto = document.getElementById("id_trabajador"), detalle = document.getElementById("trabajador_detalle");
@@ -59,7 +58,6 @@
   document.addEventListener("click", (e) => { if (!document.getElementById("buscador").contains(e.target)) limpiar(); });
 })();
 
-// Sugiere el correo institucional (nombre.apellido@dominio) al elegir trabajador.
 (function () {
   const trabajador = document.getElementById("id_trabajador"), tipo = document.getElementById("id_tipo"), correo = document.getElementById("id_correo_propuesto");
   if (!trabajador || !correo) return;

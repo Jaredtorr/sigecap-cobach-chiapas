@@ -1,12 +1,3 @@
-"""
-Motor MySQL para XAMPP.
-
-Django 5.2 pide MariaDB 10.5 o superior, pero XAMPP 8.2 incluye MariaDB 10.4.
-Este motor es el oficial de Django con dos ajustes:
-- acepta también MariaDB 10.4;
-- en MariaDB anterior a 10.5 no usa «INSERT ... RETURNING» (no existe en 10.4).
-El resto de funciones Django ya las activa o desactiva según la versión.
-"""
 from django.db.backends.mysql import base, features
 from django.utils.functional import cached_property
 

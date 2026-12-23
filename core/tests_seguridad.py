@@ -1,8 +1,3 @@
-"""
-Pruebas de seguridad: XSS, inyección SQL, inyección de fórmulas en Excel, CSRF,
-control de acceso por rol, redirecciones abiertas, archivos maliciosos,
-cabeceras, sesión y privacidad de la verificación pública.
-"""
 from datetime import timedelta
 from io import BytesIO
 
@@ -69,7 +64,7 @@ class InyeccionTest(BaseSeguridad):
                 with self.subTest(url=url, carga=carga):
                     r = self.client.get(url, {"q": carga})
                     self.assertEqual(r.status_code, 200)
-        self.assertEqual(Trabajador.objects.filter(activo=True).count(), total)  # la tabla sigue intacta
+        self.assertEqual(Trabajador.objects.filter(activo=True).count(), total)
         r = self.client.get(reverse("verificar"), {"folio": "' OR '1'='1"})
         self.assertContains(r, "No se encontró")
 
@@ -82,7 +77,6 @@ class InyeccionTest(BaseSeguridad):
                 self.assertIn(self.client.get(url, params).status_code, (200, 404))
 
     def test_inyeccion_de_formulas_en_excel(self):
-        """Un nombre que empieza con =, +, - o @ no debe ejecutarse como fórmula al abrir el Excel."""
         self.client.force_login(self.consulta)
         r = self.client.get(reverse("personal:lista"), {"activo": "", "formato": "excel"})
         ws = load_workbook(BytesIO(r.content)).active
@@ -119,7 +113,6 @@ class AccesoTest(BaseSeguridad):
         for url, datos in acciones:
             with self.subTest(url=url):
                 self.assertEqual(self.client.post(url, datos).status_code, 403)
-        # Asistencia y cambio de estado responden con redirección + mensaje, pero no cambian nada
         self.client.post(reverse("capacitacion:asistencia", args=[curso.pk]), {"asistio": []})
         self.client.post(reverse("correos:detalle", args=[s.pk]), {"estado": "CANCELADA"})
         s.refresh_from_db()
@@ -134,7 +127,7 @@ class AccesoTest(BaseSeguridad):
         r = self.client.post(reverse("core:usuario_editar", args=[self.operador.pk]),
                              {"username": "operador_s", "rol": "Administrador", "is_active": "on"})
         self.assertEqual(r.status_code, 403)
-        self.assertEqual(self.client.get("/admin-tecnico/").status_code, 302)  # el admin técnico pide superusuario
+        self.assertEqual(self.client.get("/admin-tecnico/").status_code, 302)
 
     def test_usuario_inactivo_no_entra(self):
         u = usuario("inactivo", CONSULTA)
@@ -150,7 +143,6 @@ class AccesoTest(BaseSeguridad):
         self.assertFalse(r["Location"].startswith("http"))
 
     def test_mismo_mensaje_para_usuario_inexistente(self):
-        """No revela si un usuario existe (evita enumeración de cuentas)."""
         r1 = self.client.post(reverse("core:login"), {"username": "consulta_s", "password": "mal"})
         r2 = self.client.post(reverse("core:login"), {"username": "no_existe_xyz", "password": "mal"})
         e1 = [e for e in r1.context["form"].non_field_errors() if "intento" not in e]
@@ -237,7 +229,6 @@ class CabecerasYSesionTest(BaseSeguridad):
 
 class VerificacionPublicaTest(BaseSeguridad):
     def test_por_folio_no_expone_nombre_completo(self):
-        """Los folios son consecutivos: buscar por folio no debe permitir sacar la lista de nombres del personal."""
         r = self.client.get(reverse("verificar"), {"folio": self.constancia.folio})
         self.assertContains(r, "Constancia válida")
         self.assertNotContains(r, self.constancia.nombre_participante)
@@ -262,7 +253,7 @@ class BuscadorTrabajadorTest(BaseSeguridad):
         self.client.force_login(self.operador)
         r = self.client.get(reverse("correos:buscar_trabajador"), {"q": "X-1"})
         self.assertEqual([x["id"] for x in r.json()["resultados"]], [self.malicioso.pk])
-        self.assertEqual(r.json()["resultados"][0]["texto"].count("<script>"), 1)  # JSON: el navegador lo inserta como texto
+        self.assertEqual(r.json()["resultados"][0]["texto"].count("<script>"), 1)
         self.assertEqual(self.client.get(reverse("correos:buscar_trabajador"), {"q": "a"}).json()["resultados"], [])
         self.assertLessEqual(len(self.client.get(reverse("correos:buscar_trabajador"), {"q": "ra"}).json()["resultados"]), 15)
         self.client.force_login(self.consulta)

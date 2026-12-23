@@ -1,8 +1,3 @@
-"""
-Pruebas del sistema. Ejecutar con:  python manage.py test
-Recorren las pantallas con cada rol, las exportaciones, el flujo de correos,
-la asistencia, las constancias y las reglas de seguridad.
-"""
 from datetime import timedelta
 
 from django.contrib.auth import get_user_model
@@ -159,10 +154,8 @@ class FlujosTest(BaseSigecap):
         s = SolicitudCorreo.objects.get(trabajador=t)
         self.assertRedirects(r, reverse("correos:detalle", args=[s.pk]))
         self.assertTrue(s.folio.startswith("SOL-"))
-        # No se permite otra solicitud de alta abierta para la misma persona
         r = self.client.post(reverse("correos:nueva"), {"trabajador": t.pk, "tipo": "ALTA", "solicitante": "Dirección", "fecha_solicitud": timezone.localdate().isoformat()})
         self.assertEqual(SolicitudCorreo.objects.filter(trabajador=t).count(), 1)
-        # Sin correo propuesto ni asignado no se puede marcar como atendida
         SolicitudCorreo.objects.filter(pk=s.pk).update(correo_propuesto="")
         self.client.post(reverse("correos:detalle", args=[s.pk]), {"estado": "ATENDIDA", "correo_asignado": ""})
         s.refresh_from_db()
@@ -192,7 +185,6 @@ class FlujosTest(BaseSigecap):
         self.assertTrue(curso.clave.startswith("CAP-"))
         self.assertEqual(curso.sesiones.count(), 5)
         personas = list(Trabajador.objects.filter(activo=True)[:3])
-        # El cupo es 2: inscribir 3 se rechaza
         self.client.post(reverse("capacitacion:inscribir", args=[curso.pk]), {"trabajadores": [p.pk for p in personas]})
         self.assertEqual(curso.inscripciones.count(), 0)
         self.client.post(reverse("capacitacion:inscribir", args=[curso.pk]), {"trabajadores": [p.pk for p in personas[:2]]})
@@ -209,7 +201,6 @@ class FlujosTest(BaseSigecap):
         self.assertFalse(Constancia.objects.filter(inscripcion=b).exists())
         c = Constancia.objects.get(inscripcion=a)
         self.assertRegex(c.folio, r"^COBACH-DTEPD-\d{4}-\d{5}$")
-        # Con constancia no se puede dar de baja
         self.client.post(reverse("capacitacion:cambiar_inscripcion", args=[a.pk]))
         self.assertEqual(Inscripcion.objects.get(pk=a.pk).estado, "INSCRITO")
 
@@ -243,7 +234,7 @@ class SeguridadTest(BaseSigecap):
         for _ in range(5):
             self.client.post(url, {"username": "operador", "password": "incorrecta"})
         r = self.client.post(url, {"username": "operador", "password": PASSWORD})
-        self.assertEqual(r.status_code, 200)  # sigue en el login: cuenta bloqueada temporalmente
+        self.assertEqual(r.status_code, 200)
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_login_correcto_registra_bitacora(self):
@@ -260,7 +251,6 @@ class SeguridadTest(BaseSigecap):
         self.client.force_login(self.admin)
         unico = User.objects.get(username="admin")
         datos = {"username": "admin", "first_name": "A", "last_name": "B", "email": "", "is_active": "on", "rol": "Consulta", "area": ""}
-        # Hay dos admins (admin y admin2): se puede bajar uno, pero no ambos
         self.client.post(reverse("core:usuario_editar", args=[unico.pk]), datos)
         r = self.client.post(reverse("core:usuario_editar", args=[self.admin.pk]), {**datos, "username": "admin2", "rol": "Consulta"})
         self.assertContains(r, "No puedes cambiar tu propio rol")

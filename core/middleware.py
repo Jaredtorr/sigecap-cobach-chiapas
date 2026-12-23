@@ -8,11 +8,6 @@ from django.urls import reverse
 
 
 class InactividadMiddleware:
-    """
-    - Cierra la sesión después de SIGECAP_INACTIVIDAD_MINUTOS sin actividad.
-    - Obliga a cambiar la contraseña cuando el perfil lo indica (primera vez o
-      después de un restablecimiento).
-    """
 
     RUTAS_LIBRES = ("core:password_cambiar", "core:logout")
 

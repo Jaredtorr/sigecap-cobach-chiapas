@@ -2,9 +2,7 @@ from .roles import ADMINISTRAR, EDITAR, EXPORTAR, puede, rol_de
 
 
 def sistema(request):
-    """Datos disponibles en todas las plantillas."""
     user = request.user
-    # Parámetros actuales sin «page» ni «formato»: sirven para paginar y exportar sin perder los filtros.
     params = request.GET.copy()
     params.pop("page", None)
     params.pop("formato", None)

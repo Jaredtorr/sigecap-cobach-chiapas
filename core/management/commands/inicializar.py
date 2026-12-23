@@ -1,4 +1,3 @@
-"""Prepara el sistema: crea los roles y la primera cuenta de administrador."""
 import getpass
 
 from django.contrib.auth import get_user_model

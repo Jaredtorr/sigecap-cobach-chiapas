@@ -7,7 +7,6 @@ from personal.models import Trabajador
 
 
 class SolicitudCorreo(models.Model):
-    """Solicitud de creación de cuenta de correo institucional."""
 
     class Estado(models.TextChoices):
         PENDIENTE = "PENDIENTE", "Pendiente"
@@ -21,7 +20,6 @@ class SolicitudCorreo(models.Model):
         RESTABLECER = "RESTABLECER", "Restablecimiento de contraseña"
         BAJA = "BAJA", "Baja de cuenta"
 
-    # Cambios de estado permitidos (seguimiento desde la recepción hasta la conclusión).
     TRANSICIONES = {
         Estado.PENDIENTE: [Estado.EN_PROCESO, Estado.ATENDIDA, Estado.CANCELADA],
         Estado.EN_PROCESO: [Estado.ATENDIDA, Estado.PENDIENTE, Estado.CANCELADA],
@@ -62,7 +60,6 @@ class SolicitudCorreo(models.Model):
         return self.estado in (self.Estado.PENDIENTE, self.Estado.EN_PROCESO)
 
     def clean(self):
-        # Evita solicitudes duplicadas: un trabajador no puede tener dos solicitudes abiertas del mismo tipo.
         if self.trabajador_id and self.esta_abierta:
             abiertas = SolicitudCorreo.objects.filter(
                 trabajador_id=self.trabajador_id, tipo=self.tipo, estado__in=[self.Estado.PENDIENTE, self.Estado.EN_PROCESO]
@@ -77,7 +74,7 @@ class SolicitudCorreo(models.Model):
             from core.models import asegurar_consecutivo, siguiente_consecutivo, ultimo_numero
 
             prefijo = f"SOL-{timezone.localdate().year}-"
-            inicial = lambda: ultimo_numero(SolicitudCorreo.objects, "folio", prefijo)  # noqa: E731
+            inicial = lambda: ultimo_numero(SolicitudCorreo.objects, "folio", prefijo)
             asegurar_consecutivo(prefijo, inicial)
             with transaction.atomic():
                 n = siguiente_consecutivo(prefijo, inicial)
@@ -88,7 +85,6 @@ class SolicitudCorreo(models.Model):
 
     @transaction.atomic
     def cambiar_estado(self, nuevo: str, usuario, comentario: str = "", correo_asignado: str = ""):
-        """Cambia el estado validando la transición y deja constancia en el historial."""
         actual = self.Estado(self.estado)
         nuevo = self.Estado(nuevo)
         if nuevo not in self.TRANSICIONES[actual]:
@@ -117,7 +113,6 @@ class SolicitudCorreo(models.Model):
 
 
 class HistorialSolicitud(models.Model):
-    """Historial de atención de cada solicitud."""
 
     solicitud = models.ForeignKey(SolicitudCorreo, on_delete=models.CASCADE, related_name="historial")
     estado_anterior = models.CharField(max_length=12, choices=SolicitudCorreo.Estado.choices, blank=True)

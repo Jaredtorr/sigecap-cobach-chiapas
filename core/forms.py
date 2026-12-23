@@ -26,7 +26,6 @@ class CambiarPasswordForm(BootstrapFormMixin, PasswordChangeForm):
 
 
 class UsuarioForm(BootstrapFormMixin, forms.ModelForm):
-    """Alta y edición de usuarios del sistema (solo Administrador)."""
 
     rol = forms.ChoiceField(choices=[(r, r) for r in ROLES], help_text=" · ".join(f"{k}: {v}" for k, v in DESCRIPCION_ROLES.items()))
     area = forms.CharField(label="Área o departamento", max_length=150, required=False)

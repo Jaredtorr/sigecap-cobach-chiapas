@@ -18,7 +18,6 @@ ANIO_MIN, ANIO_MAX = 2000, 2100
 
 
 class Curso(models.Model):
-    """Curso de capacitación impartido por el Departamento."""
 
     class Modalidad(models.TextChoices):
         PRESENCIAL = "PRESENCIAL", "Presencial"
@@ -73,7 +72,6 @@ class Curso(models.Model):
         if self.fecha_inicio and self.fecha_fin:
             if self.fecha_fin < self.fecha_inicio:
                 raise ValidationError({"fecha_fin": "La fecha de término no puede ser anterior a la de inicio."})
-            # Límite razonable: evita errores de captura (año 9999) y que se generen miles de sesiones.
             if (self.fecha_fin - self.fecha_inicio).days > MAX_DIAS_CURSO:
                 raise ValidationError({"fecha_fin": f"Un curso no puede durar más de {MAX_DIAS_CURSO} días."})
         if self.fecha_inicio and not (ANIO_MIN <= self.fecha_inicio.year <= ANIO_MAX):
@@ -84,7 +82,7 @@ class Curso(models.Model):
             from core.models import asegurar_consecutivo, siguiente_consecutivo, ultimo_numero
 
             prefijo = f"CAP-{(self.fecha_inicio or timezone.localdate()).year}-"
-            inicial = lambda: ultimo_numero(Curso.objects, "clave", prefijo)  # noqa: E731
+            inicial = lambda: ultimo_numero(Curso.objects, "clave", prefijo)
             asegurar_consecutivo(prefijo, inicial)
             with transaction.atomic():
                 n = siguiente_consecutivo(prefijo, inicial)
@@ -108,7 +106,6 @@ class Curso(models.Model):
         return f"{self.fecha_inicio:%d/%m/%Y} al {self.fecha_fin:%d/%m/%Y}"
 
     def generar_sesiones(self, dias_semana: list[int]) -> int:
-        """Crea una sesión por cada día del periodo que caiga en `dias_semana` (0 = lunes). Tope: MAX_SESIONES."""
         existentes = set(self.sesiones.values_list("fecha", flat=True))
         lugares = MAX_SESIONES - len(existentes)
         nuevas, dia = [], self.fecha_inicio
@@ -121,7 +118,6 @@ class Curso(models.Model):
 
 
 class Sesion(models.Model):
-    """Cada día o sesión del curso en que se toma asistencia."""
 
     curso = models.ForeignKey(Curso, on_delete=models.CASCADE, related_name="sesiones")
     fecha = models.DateField()
@@ -152,13 +148,11 @@ class Inscripcion(models.Model):
         verbose_name = "inscripción"
         verbose_name_plural = "inscripciones"
         ordering = ["trabajador__primer_apellido", "trabajador__nombre"]
-        # Evita inscribir dos veces a la misma persona en el mismo curso.
         constraints = [models.UniqueConstraint(fields=["curso", "trabajador"], name="inscripcion_unica")]
 
     def __str__(self):
         return f"{self.trabajador.nombre_completo} en {self.curso.clave}"
 
-    # -- Asistencia y acreditación ------------------------------------------------
     def resumen_asistencia(self, total_sesiones: int | None = None, presentes: int | None = None) -> dict:
         total = total_sesiones if total_sesiones is not None else self.curso.sesiones.count()
         presentes = presentes if presentes is not None else self.asistencias.filter(presente=True).count()
@@ -185,7 +179,6 @@ class Asistencia(models.Model):
 
 
 class Constancia(models.Model):
-    """Constancia emitida. Guarda una copia de los datos para que no cambie si se edita el curso."""
 
     folio = models.CharField(max_length=30, unique=True, editable=False)
     codigo_verificacion = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -216,7 +209,6 @@ class Constancia(models.Model):
 
     @classmethod
     def emitir(cls, inscripcion: Inscripcion, usuario) -> "Constancia":
-        """Emite la constancia si el participante cumple los requisitos (una sola por inscripción)."""
         from core.models import asegurar_consecutivo, ultimo_numero
 
         prefijo = cls._prefijo_folio()
@@ -228,7 +220,6 @@ class Constancia(models.Model):
     def _emitir(cls, inscripcion: Inscripcion, usuario) -> "Constancia":
         from core.models import siguiente_consecutivo, ultimo_numero
 
-        # Bloquea la inscripción: si dos usuarios emiten la misma constancia a la vez, solo se crea una.
         Inscripcion.objects.select_for_update().filter(pk=inscripcion.pk).first()
         existente = cls.objects.filter(inscripcion=inscripcion).first()
         if existente:

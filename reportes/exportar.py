@@ -1,9 +1,3 @@
-"""
-Exportación de información a Excel (Pandas + OpenPyXL) y PDF (ReportLab).
-
-Todos los listados y reportes del sistema usan estas dos funciones para que
-los archivos tengan el mismo formato institucional.
-"""
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -30,10 +24,6 @@ def _nombre_archivo(titulo: str, extension: str) -> str:
 
 
 def a_excel(titulo: str, columnas: list[str], filas: list[list], descripcion: str = "", hojas_extra: dict | None = None) -> HttpResponse:
-    """
-    Genera un .xlsx con encabezado institucional.
-    `hojas_extra` permite agregar más hojas: {"Nombre": (columnas, filas)}.
-    """
     buffer = BytesIO()
     hojas = {titulo[:31]: (columnas, filas), **(hojas_extra or {})}
 
@@ -61,14 +51,13 @@ def a_excel(titulo: str, columnas: list[str], filas: list[list], descripcion: st
             for i, fila in enumerate(ws.iter_rows(min_row=6, max_row=ws.max_row), start=0):
                 for celda in fila:
                     if celda.data_type == "f":
-                        # Inyección de fórmulas: un dato que empieza con «=» se guarda como texto, nunca como fórmula.
                         celda.data_type = "s"
                     celda.border = borde
                     if i % 2:
                         celda.fill = relleno
 
             for idx, col in enumerate(cols, start=1):
-                muestra = df.iloc[:2000, idx - 1].tolist()  # el ancho se calcula con las primeras filas
+                muestra = df.iloc[:2000, idx - 1].tolist()
                 largo = max([len(str(col))] + [len(str(v)) for v in muestra])
                 ws.column_dimensions[get_column_letter(idx)].width = min(max(12, largo + 2), 60)
             ws.freeze_panes = "A6"
@@ -102,13 +91,11 @@ FILAS_POR_BLOQUE = 40
 
 
 def texto_seguro(valor) -> str:
-    """Convierte un valor en texto que ReportLab muestra tal cual (sin interpretar etiquetas)."""
     return escape("" if valor is None else str(valor))
 
 
 def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str = "", horizontal: bool = True,
           anchos: list[float] | None = None, resumen: list[tuple[str, str]] | None = None) -> HttpResponse:
-    """Genera un PDF con tabla y formato institucional."""
     buffer = BytesIO()
     pagina = landscape(letter) if horizontal else letter
     doc = SimpleDocTemplate(buffer, pagesize=pagina, leftMargin=1.4 * cm, rightMargin=1.4 * cm, topMargin=2.6 * cm, bottomMargin=1.5 * cm, title=titulo)
@@ -127,15 +114,12 @@ def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str 
                                ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#" + AZUL_CLARO))]))
         elementos += [t, Spacer(1, 8)]
 
-    # El texto se escapa: ReportLab interpreta <etiquetas>, y un nombre con «<» rompería el PDF o cambiaría su formato.
     ancho_util = pagina[0] - doc.leftMargin - doc.rightMargin
     col_widths = [ancho_util * a for a in anchos] if anchos else [ancho_util / max(len(columnas), 1)] * len(columnas)
-    # Caracteres que caben en cada columna sin ajustar línea (aprox. para Helvetica 7.8 pt).
     caben = [max(4, int((w - 6) / (7.8 * 0.52))) for w in col_widths]
 
     def celda(valor, col):
         texto = "" if valor is None else str(valor)
-        # Texto corto: cadena simple (rápida, ReportLab no la interpreta). Largo: párrafo escapado que ajusta línea.
         return texto if len(texto) <= caben[col] else Paragraph(texto_seguro(texto), estilo_celda)
 
     encabezado = [Paragraph(texto_seguro(c), estilo_head) for c in columnas]
@@ -151,8 +135,6 @@ def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str 
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
     ])
-    # Una sola tabla con miles de filas es muy lenta en ReportLab (al partirla en páginas);
-    # se arma en bloques que se ven como una sola tabla continua.
     for i in range(0, len(cuerpo), FILAS_POR_BLOQUE):
         tabla = Table([encabezado] + cuerpo[i:i + FILAS_POR_BLOQUE], repeatRows=1, colWidths=col_widths)
         tabla.setStyle(estilo_tabla)
@@ -165,7 +147,6 @@ def a_pdf(titulo: str, columnas: list[str], filas: list[list], descripcion: str 
 
 
 def exportar(request, titulo, columnas, filas, descripcion="", **pdf_kwargs) -> HttpResponse | None:
-    """Devuelve Excel o PDF según ?formato=excel|pdf; None si no se pidió exportar."""
     formato = request.GET.get("formato")
     if formato == "excel":
         return a_excel(titulo, columnas, filas, descripcion)

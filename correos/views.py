@@ -121,7 +121,6 @@ class SolicitudDetailView(PermisoMixin, View):
 
 
 class BuscarTrabajadorView(PermisoMixin, View):
-    """Búsqueda en vivo de personal activo para los formularios (máximo 15 resultados)."""
 
     permiso = "editar"
 
@@ -140,7 +139,6 @@ class BuscarTrabajadorView(PermisoMixin, View):
 
 
 class SugerirCorreoView(PermisoMixin, View):
-    """Devuelve una sugerencia de correo para el trabajador elegido (usado por el formulario)."""
 
     permiso = "editar"
 

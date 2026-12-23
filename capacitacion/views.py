@@ -19,7 +19,6 @@ from .models import MAX_SESIONES, Asistencia, Constancia, Curso, Inscripcion, Se
 
 
 def entero(valor):
-    """Convierte un id recibido del navegador; si es inválido devuelve -1 (no existe → 404)."""
     try:
         return int(valor)
     except (TypeError, ValueError):
@@ -30,9 +29,6 @@ def enteros(valores):
     return [int(v) for v in valores if str(v).isdigit()]
 
 
-# --------------------------------------------------------------------------- #
-#  Cursos
-# --------------------------------------------------------------------------- #
 class CursoListView(PermisoMixin, ListView):
     template_name = "capacitacion/lista.html"
     context_object_name = "cursos"
@@ -99,7 +95,6 @@ class CursoUpdateView(PermisoMixin, UpdateView):
 
 
 def _participantes(curso):
-    """Inscritos con su resumen de asistencia, calculado con pocas consultas."""
     total = curso.sesiones.count()
     inscripciones = (
         curso.inscripciones.select_related("trabajador__centro__coordinacion", "constancia")
@@ -128,9 +123,6 @@ class CursoDetailView(PermisoMixin, View):
         })
 
 
-# --------------------------------------------------------------------------- #
-#  Inscripción de participantes
-# --------------------------------------------------------------------------- #
 class InscribirView(PermisoMixin, View):
     permiso = "editar"
     template_name = "capacitacion/inscribir.html"
@@ -171,14 +163,13 @@ class InscribirView(PermisoMixin, View):
                     Inscripcion.objects.create(curso=curso, trabajador=trabajador, inscrito_por=request.user)
                     creadas += 1
             except IntegrityError:
-                pass  # ya estaba inscrito
+                pass
         registrar(request, "Inscripción", "Capacitación", f"{creadas} participantes inscritos en {curso.clave}")
         messages.success(request, f"Se inscribieron {creadas} participantes.")
         return redirect("capacitacion:detalle", pk=pk)
 
 
 class CambiarInscripcionView(PermisoMixin, View):
-    """Dar de baja o reactivar a un participante."""
 
     permiso = "editar"
 
@@ -194,9 +185,6 @@ class CambiarInscripcionView(PermisoMixin, View):
         return redirect("capacitacion:detalle", pk=inscripcion.curso_id)
 
 
-# --------------------------------------------------------------------------- #
-#  Sesiones y control de asistencia
-# --------------------------------------------------------------------------- #
 class SesionesView(PermisoMixin, View):
     permiso = "editar"
 
@@ -230,7 +218,6 @@ class SesionesView(PermisoMixin, View):
 
 
 class AsistenciaView(PermisoMixin, View):
-    """Pase de lista: una tabla con participantes × sesiones."""
 
     template_name = "capacitacion/asistencia.html"
 
@@ -256,7 +243,7 @@ class AsistenciaView(PermisoMixin, View):
             messages.error(request, "No tienes permiso para registrar asistencia.")
             return redirect("capacitacion:asistencia", pk=pk)
         curso = get_object_or_404(Curso, pk=pk)
-        marcadas = set(request.POST.getlist("asistio"))  # valores "inscripcion-sesion"
+        marcadas = set(request.POST.getlist("asistio"))
         sesiones = list(curso.sesiones.all())
         inscripciones = list(curso.inscripciones.filter(estado=Inscripcion.Estado.INSCRITO))
         with transaction.atomic():
@@ -269,9 +256,6 @@ class AsistenciaView(PermisoMixin, View):
         return redirect("capacitacion:asistencia", pk=pk)
 
 
-# --------------------------------------------------------------------------- #
-#  Listas descargables
-# --------------------------------------------------------------------------- #
 class ListaParticipantesView(PermisoMixin, View):
     permiso = "exportar"
 
@@ -292,7 +276,6 @@ class ListaParticipantesView(PermisoMixin, View):
 
 
 class ListaAsistenciaImprimibleView(PermisoMixin, View):
-    """Formato para recabar firmas en una sesión presencial."""
 
     permiso = "exportar"
 
@@ -306,11 +289,7 @@ class ListaAsistenciaImprimibleView(PermisoMixin, View):
         return a_pdf(f"Lista de asistencia · {curso.nombre}", columnas, datos, desc, horizontal=False, anchos=[.05, .13, .32, .27, .23])
 
 
-# --------------------------------------------------------------------------- #
-#  Constancias
-# --------------------------------------------------------------------------- #
 class EmitirConstanciasView(PermisoMixin, View):
-    """Emite las constancias de todos los participantes que cumplen el requisito de asistencia."""
 
     permiso = "editar"
 
@@ -353,7 +332,6 @@ class ConstanciaPdfView(PermisoMixin, View):
 
 
 class ConstanciasCursoPdfView(PermisoMixin, View):
-    """Todas las constancias del curso en un solo PDF (una por página)."""
 
     permiso = "exportar"
 
@@ -399,11 +377,7 @@ class CancelarConstanciaView(PermisoMixin, View):
         return redirect("capacitacion:constancias")
 
 
-# --------------------------------------------------------------------------- #
-#  Verificación pública (sin iniciar sesión)
-# --------------------------------------------------------------------------- #
 def nombre_protegido(nombre: str) -> str:
-    """«José Ramos Martínez» → «José R. M.». Evita sacar nombres completos probando folios consecutivos."""
     partes = nombre.split()
     return " ".join([partes[0]] + [f"{p[0]}." for p in partes[1:]]) if partes else ""
 
@@ -419,6 +393,5 @@ def verificar(request, codigo=None):
         constancia = Constancia.objects.filter(folio=folio).first()
     nombre = ""
     if constancia:
-        # Con el código QR (imposible de adivinar) se muestra el nombre completo; con solo el folio, abreviado.
         nombre = constancia.nombre_participante if codigo else nombre_protegido(constancia.nombre_participante)
     return render(request, "capacitacion/verificar.html", {"constancia": constancia, "buscado": buscado, "folio": folio, "nombre": nombre, "por_qr": bool(codigo)})

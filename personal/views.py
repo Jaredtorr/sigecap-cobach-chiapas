@@ -122,9 +122,6 @@ class TrabajadorUpdateView(PermisoMixin, UpdateView):
         return reverse("personal:detalle", args=[self.object.pk])
 
 
-# --------------------------------------------------------------------------- #
-#  Importación masiva del padrón desde Excel
-# --------------------------------------------------------------------------- #
 COLUMNAS_PLANTILLA = [
     "numero_empleado", "nombre", "primer_apellido", "segundo_apellido", "genero (H/M)",
     "tipo_personal (DOCENTE/ADMINISTRATIVO)", "puesto", "clave_centro", "correo_personal", "telefono", "correo_institucional",
@@ -184,7 +181,6 @@ class ImportarPadronView(PermisoMixin, View):
 
         centros = {c.clave.upper(): c for c in CentroEducativo.objects.all()}
         creados, actualizados, errores = 0, 0, []
-        # Tope de filas por archivo: protege al servidor de archivos enormes (se puede importar en varias partes).
         filas = []
         for fila in ws.iter_rows(min_row=2, values_only=True):
             if any(v not in (None, "") for v in fila):
@@ -222,9 +218,6 @@ class ImportarPadronView(PermisoMixin, View):
         return render(request, self.template_name, {"form": ImportarPadronForm(), "resultado": {"creados": creados, "actualizados": actualizados, "errores": errores}})
 
 
-# --------------------------------------------------------------------------- #
-#  Catálogos: coordinaciones de zona y centros educativos (Administrador)
-# --------------------------------------------------------------------------- #
 class CatalogosView(PermisoMixin, View):
     def get(self, request):
         return render(request, "personal/catalogos.html", {

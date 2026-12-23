@@ -1,12 +1,3 @@
-"""
-Plantilla institucional de constancias (ReportLab).
-
-Genera la constancia en tamaño carta horizontal con:
-- marco con el patrón de rombos institucional,
-- logotipo y leyendas del COBACH,
-- nombre del participante, curso, duración, periodo y modalidad,
-- folio único y código QR que lleva a la página pública de verificación.
-"""
 from io import BytesIO
 from xml.sax.saxutils import escape
 
@@ -40,7 +31,6 @@ def url_verificacion(constancia) -> str:
 
 
 def _marco(c, ancho, alto):
-    """Marco azul con patrón de rombos y cruces."""
     c.setFillColor(AZUL)
     c.rect(0, 0, ancho, alto, fill=1, stroke=0)
     c.setStrokeColor(AZUL_PATRON)
@@ -84,7 +74,6 @@ def dibujar_constancia(c, constancia):
     _marco(c, ancho, alto)
     centro = ancho / 2
 
-    # Encabezado
     if LOGO.exists():
         c.drawImage(str(LOGO), 2.2 * cm, alto - 4.3 * cm, width=2.3 * cm, height=2.9 * cm, mask="auto", preserveAspectRatio=True)
     c.setFillColor(AZUL)
@@ -103,7 +92,6 @@ def dibujar_constancia(c, constancia):
     c.setFillColor(AZUL)
     c.drawRightString(ancho - 2.2 * cm, alto - 3.05 * cm, constancia.folio)
 
-    # Cuerpo
     c.setFillColor(AZUL_MEDIO)
     c.setFont("Helvetica-Bold", 10)
     c.drawCentredString(centro, alto - 5.6 * cm, "OTORGA LA PRESENTE")
@@ -135,7 +123,6 @@ def dibujar_constancia(c, constancia):
     w, h = p.wrap(19 * cm, 6 * cm)
     p.drawOn(c, centro - w / 2, alto - 10.4 * cm - h)
 
-    # Pie: lugar y fecha, firma, QR
     c.setFont("Helvetica", 10)
     c.setFillColor(GRIS)
     c.drawCentredString(centro, 6.0 * cm, f"Tuxtla Gutiérrez, Chiapas, a {fecha_larga(timezone.localtime(constancia.emitida))}.")
@@ -164,7 +151,6 @@ def dibujar_constancia(c, constancia):
 
 
 def generar_pdf(constancias) -> bytes:
-    """Un PDF con una página por constancia."""
     buffer = BytesIO()
     c = rl_canvas.Canvas(buffer, pagesize=landscape(letter))
     c.setTitle("Constancias SIGECAP-COBACH")

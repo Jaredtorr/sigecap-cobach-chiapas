@@ -15,7 +15,7 @@ class BitacoraAdmin(admin.ModelAdmin):
     search_fields = ("descripcion", "usuario__username")
 
     def has_change_permission(self, request, obj=None):
-        return False  # la bitácora no se modifica
+        return False
 
     def has_delete_permission(self, request, obj=None):
         return False

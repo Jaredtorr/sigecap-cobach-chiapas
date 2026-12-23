@@ -20,11 +20,7 @@ from .utils import PermisoMixin, ip_cliente, registrar
 User = get_user_model()
 
 
-# --------------------------------------------------------------------------- #
-#  Inicio y cierre de sesión
-# --------------------------------------------------------------------------- #
 class LoginView(auth_views.LoginView):
-    """Inicio de sesión con bloqueo temporal tras varios intentos fallidos."""
 
     template_name = "registration/login.html"
     authentication_form = LoginForm
@@ -82,9 +78,6 @@ class CambiarPasswordView(auth_views.PasswordChangeView):
         return response
 
 
-# --------------------------------------------------------------------------- #
-#  Panel principal
-# --------------------------------------------------------------------------- #
 class PanelView(PermisoMixin, TemplateView):
     template_name = "core/panel.html"
 
@@ -114,9 +107,6 @@ class PanelView(PermisoMixin, TemplateView):
         return ctx
 
 
-# --------------------------------------------------------------------------- #
-#  Usuarios del sistema (solo Administrador)
-# --------------------------------------------------------------------------- #
 class UsuarioListView(PermisoMixin, ListView):
     permiso = "administrar"
     template_name = "core/usuarios.html"
@@ -151,7 +141,6 @@ class UsuarioFormView(PermisoMixin, View):
         form = UsuarioForm(request.POST, instance=usuario)
         if form.is_valid():
             nuevo_rol = form.cleaned_data["rol"]
-            # Protecciones: no quitarse a sí mismo el rol o la cuenta, y que siempre quede un administrador.
             if usuario and usuario == request.user and (nuevo_rol != rol_de(usuario) or not form.cleaned_data["is_active"]):
                 form.add_error(None, "No puedes cambiar tu propio rol ni desactivar tu propia cuenta.")
             elif usuario and rol_de(usuario) == ADMINISTRADOR and (nuevo_rol != ADMINISTRADOR or not form.cleaned_data["is_active"]) and len(_admins_activos()) <= 1:
@@ -189,9 +178,6 @@ class BitacoraView(PermisoMixin, ListView):
         return qs
 
 
-# --------------------------------------------------------------------------- #
-#  Respaldos (solo Administrador)
-# --------------------------------------------------------------------------- #
 class RespaldosView(PermisoMixin, View):
     permiso = "administrar"
 

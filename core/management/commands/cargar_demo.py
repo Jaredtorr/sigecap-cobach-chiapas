@@ -1,9 +1,3 @@
-"""
-Carga datos de DEMOSTRACIÓN para probar el sistema.
-
-Todos los registros son ficticios: las claves empiezan con «DEMO» y los
-números de empleado con «D-». Se pueden quitar con:  python manage.py cargar_demo --borrar
-"""
 import random
 from datetime import timedelta
 
@@ -67,7 +61,6 @@ class Command(BaseCommand):
             )
             trabajadores.append(t)
 
-        # Solicitudes de correo con distintos estados
         hoy = timezone.localdate()
         for t in trabajadores[: int(len(trabajadores) * 0.75)]:
             s = SolicitudCorreo(trabajador=t, tipo="ALTA", correo_propuesto=sugerir_correo(t), solicitante=f"Dirección del {t.centro.nombre}",
@@ -80,7 +73,6 @@ class Command(BaseCommand):
             elif destino != "PENDIENTE":
                 s.cambiar_estado(destino, usuario, "Movimiento de demostración")
 
-        # Cursos con sesiones, inscripciones y asistencia
         for n, (nombre, modalidad, horas, dirigido) in enumerate(CURSOS):
             inicio = hoy - timedelta(days=30 - n * 12)
             curso = Curso.objects.create(

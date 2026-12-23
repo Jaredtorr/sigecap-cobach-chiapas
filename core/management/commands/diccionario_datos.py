@@ -1,4 +1,3 @@
-"""Genera el diccionario de datos (docs/diccionario_datos.md) a partir de los modelos."""
 from django.apps import apps
 from django.conf import settings
 from django.core.management.base import BaseCommand

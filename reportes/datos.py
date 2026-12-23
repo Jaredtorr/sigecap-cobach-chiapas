@@ -1,10 +1,3 @@
-"""
-Cálculo de los reportes estadísticos.
-
-Cada reporte devuelve un diccionario con título, descripción, columnas y filas,
-para mostrarse en pantalla o exportarse a Excel/PDF con el mismo contenido.
-Los datos se procesan con Pandas a partir de consultas del ORM de Django.
-"""
 import pandas as pd
 from django.db.models import Count, Q
 
@@ -24,7 +17,6 @@ def _personal(filtros: dict):
 
 
 def _dataframe_personal(filtros: dict) -> pd.DataFrame:
-    """Personal activo con su centro, zona, género, tipo, correo y si está capacitado (se calcula una vez por petición)."""
     if "_df_personal" not in filtros:
         filtros["_df_personal"] = _calcular_dataframe_personal(filtros)
     return filtros["_df_personal"]
@@ -105,7 +97,6 @@ def reporte_por_zona(filtros):
         g = _agrupar(df, ["centro__coordinacion__nombre"]).sort_values("centro__coordinacion__nombre")
         filas = [[r.centro__coordinacion__nombre, int(centros[r.centro__coordinacion__nombre]), r.hombres, r.mujeres, r.docentes, r.administrativos,
                   r.total, r.con_correo, _pct(r.con_correo, r.total), r.capacitados, _pct(r.capacitados, r.total)] for r in g.itertuples()]
-    # Zonas sin personal también aparecen
     nombres = {f[0] for f in filas}
     for z in CoordinacionZona.objects.filter(activo=True):
         if z.nombre not in nombres and (not filtros.get("coordinacion") or z == filtros["coordinacion"]):
@@ -171,7 +162,6 @@ def reporte_solicitudes(filtros):
 
 
 def reporte_cursos(filtros):
-    """Participación por curso con 3 consultas en total (sin importar cuántos cursos haya)."""
     cursos = list(Curso.objects.exclude(estado=Curso.Estado.CANCELADO).order_by("fecha_inicio"))
     if filtros.get("anio"):
         cursos = [c for c in cursos if c.fecha_inicio.year == filtros["anio"]]

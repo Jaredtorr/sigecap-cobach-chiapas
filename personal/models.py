@@ -42,7 +42,6 @@ class CentroEducativo(models.Model):
 
 
 class Trabajador(models.Model):
-    """Padrón del personal docente y administrativo."""
 
     class Genero(models.TextChoices):
         HOMBRE = "H", "Hombre"
@@ -95,7 +94,6 @@ class Trabajador(models.Model):
         return bool(self.correo_institucional)
 
     def clean(self):
-        # Evita registrar dos veces a la misma persona en el mismo centro con distinto número de empleado.
         if self.centro_id and self.nombre and self.primer_apellido:
             duplicado = Trabajador.objects.filter(
                 centro_id=self.centro_id,

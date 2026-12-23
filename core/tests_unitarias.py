@@ -1,6 +1,3 @@
-"""
-Pruebas unitarias de reglas de negocio (modelos y utilidades).
-"""
 import threading
 from datetime import date, timedelta
 
@@ -44,7 +41,7 @@ class PersonalTest(TestCase):
 
     def test_normaliza_y_nombre_completo(self):
         t = trabajador(self.centro, primer_apellido="  pérez ", segundo_apellido="", correo_institucional="")
-        self.assertIsNone(t.correo_institucional)  # vacío se guarda como NULL para no chocar con el índice único
+        self.assertIsNone(t.correo_institucional)
         self.assertIn("José Ángel", t.nombre_completo)
         self.assertFalse(t.tiene_correo)
 
@@ -82,7 +79,7 @@ class CorreosTest(TestCase):
         s = SolicitudCorreo.objects.create(trabajador=self.t, solicitante="x", correo_propuesto="a@cobach.edu.mx")
         s.cambiar_estado("ATENDIDA", self.u)
         with self.assertRaises(ValidationError):
-            s.cambiar_estado("PENDIENTE", self.u)  # una atendida ya no se mueve
+            s.cambiar_estado("PENDIENTE", self.u)
 
     def test_correo_asignado_no_se_repite(self):
         trabajador(self.centro, n=2, nombre="Otro", primer_apellido="X", correo_institucional="ocupado@cobach.edu.mx")
@@ -117,9 +114,9 @@ class CapacitacionTest(TestCase):
             c.full_clean()
 
     def test_sesiones_solo_dias_elegidos(self):
-        c = curso(fecha_inicio=date(2026, 12, 7), fecha_fin=date(2026, 12, 20))  # lunes 7 a domingo 20
-        self.assertEqual(c.generar_sesiones([0, 2]), 4)  # lunes y miércoles de dos semanas
-        self.assertEqual(c.generar_sesiones([0, 2]), 0)  # no duplica
+        c = curso(fecha_inicio=date(2026, 12, 7), fecha_fin=date(2026, 12, 20))
+        self.assertEqual(c.generar_sesiones([0, 2]), 4)
+        self.assertEqual(c.generar_sesiones([0, 2]), 0)
 
     def test_acreditacion_por_porcentaje(self):
         c = curso(asistencia_minima=80)
@@ -128,14 +125,14 @@ class CapacitacionTest(TestCase):
         sesiones = list(c.sesiones.all())
         for s in sesiones[:3]:
             Asistencia.objects.create(sesion=s, inscripcion=i, presente=True)
-        self.assertFalse(i.acredita)  # 3/5 = 60 %
+        self.assertFalse(i.acredita)
         Asistencia.objects.create(sesion=sesiones[3], inscripcion=i, presente=True)
-        self.assertTrue(Inscripcion.objects.get(pk=i.pk).acredita)  # 4/5 = 80 %
+        self.assertTrue(Inscripcion.objects.get(pk=i.pk).acredita)
 
     def test_baja_no_acredita_ni_sin_sesiones(self):
         c = curso()
         i = Inscripcion.objects.create(curso=c, trabajador=trabajador(self.centro))
-        self.assertFalse(i.acredita)  # sin sesiones
+        self.assertFalse(i.acredita)
         c.generar_sesiones([0, 1, 2, 3, 4, 5, 6])
         for s in c.sesiones.all():
             Asistencia.objects.create(sesion=s, inscripcion=i, presente=True)
@@ -154,7 +151,7 @@ class CapacitacionTest(TestCase):
         c.save()
         k.refresh_from_db()
         self.assertEqual(k.nombre_curso, "Original")
-        self.assertEqual(Constancia.emitir(i, self.u), k)  # no se emite dos veces
+        self.assertEqual(Constancia.emitir(i, self.u), k)
 
     def test_cupo(self):
         c = curso(cupo=1)
@@ -177,7 +174,6 @@ class RolesTest(TestCase):
 
 
 class TransaccionesRealesTest(TransactionTestCase):
-    """Sin la transacción envolvente de TestCase: así se comporta el sistema en uso real."""
 
     def setUp(self):
         self.centro = catalogo()
@@ -206,7 +202,7 @@ class TransaccionesRealesTest(TransactionTestCase):
         def emitir(insc):
             try:
                 Constancia.emitir(insc, None)
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 errores.append(repr(e))
             finally:
                 connections.close_all()
@@ -230,7 +226,7 @@ class TransaccionesRealesTest(TransactionTestCase):
         def crear(t):
             try:
                 SolicitudCorreo.objects.create(trabajador=t, solicitante="x")
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 errores.append(repr(e))
             finally:
                 connections.close_all()
@@ -252,7 +248,7 @@ class TransaccionesRealesTest(TransactionTestCase):
         def emitir():
             try:
                 Constancia.emitir(Inscripcion.objects.get(pk=insc.pk), None)
-            except Exception as e:  # noqa: BLE001
+            except Exception as e:
                 errores.append(repr(e))
             finally:
                 connections.close_all()
