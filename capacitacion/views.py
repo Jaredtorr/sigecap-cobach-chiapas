@@ -15,7 +15,19 @@ from reportes.exportar import a_excel, a_pdf
 
 from .constancia_pdf import generar_pdf
 from .forms import BuscarParticipantesForm, CursoForm, FiltroCursosForm, GenerarSesionesForm, SesionForm
-from .models import Asistencia, Constancia, Curso, Inscripcion, Sesion
+from .models import MAX_SESIONES, Asistencia, Constancia, Curso, Inscripcion, Sesion
+
+
+def entero(valor):
+    """Convierte un id recibido del navegador; si es inválido devuelve -1 (no existe → 404)."""
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return -1
+
+
+def enteros(valores):
+    return [int(v) for v in valores if str(v).isdigit()]
 
 
 # --------------------------------------------------------------------------- #
@@ -144,7 +156,7 @@ class InscribirView(PermisoMixin, View):
 
     def post(self, request, pk):
         curso = get_object_or_404(Curso, pk=pk)
-        ids = request.POST.getlist("trabajadores")
+        ids = enteros(request.POST.getlist("trabajadores"))
         if curso.estado == Curso.Estado.CANCELADO:
             messages.error(request, "El curso está cancelado.")
             return redirect("capacitacion:detalle", pk=pk)
@@ -199,13 +211,15 @@ class SesionesView(PermisoMixin, View):
         elif accion == "agregar":
             form = SesionForm(request.POST)
             if form.is_valid():
-                if curso.fecha_inicio <= form.cleaned_data["fecha"] <= curso.fecha_fin:
+                if curso.sesiones.count() >= MAX_SESIONES:
+                    messages.error(request, f"Un curso puede tener como máximo {MAX_SESIONES} sesiones.")
+                elif curso.fecha_inicio <= form.cleaned_data["fecha"] <= curso.fecha_fin:
                     Sesion.objects.get_or_create(curso=curso, fecha=form.cleaned_data["fecha"], defaults={"tema": form.cleaned_data["tema"]})
                     messages.success(request, "Sesión agregada.")
                 else:
                     messages.error(request, "La fecha debe estar dentro del periodo del curso.")
         elif accion == "eliminar":
-            sesion = get_object_or_404(Sesion, pk=request.POST.get("sesion"), curso=curso)
+            sesion = get_object_or_404(Sesion, pk=entero(request.POST.get("sesion")), curso=curso)
             if sesion.asistencias.filter(presente=True).exists():
                 messages.error(request, "No se puede eliminar una sesión con asistencias registradas.")
             else:
@@ -302,7 +316,7 @@ class EmitirConstanciasView(PermisoMixin, View):
 
     def post(self, request, pk):
         curso = get_object_or_404(Curso, pk=pk)
-        ids = request.POST.getlist("inscripciones")
+        ids = enteros(request.POST.getlist("inscripciones"))
         inscripciones = curso.inscripciones.filter(estado=Inscripcion.Estado.INSCRITO)
         if ids:
             inscripciones = inscripciones.filter(pk__in=ids)

@@ -26,7 +26,7 @@ class SolicitudListView(PermisoMixin, ListView):
         return self.filtro.filtrar(qs)
 
     def get(self, request, *args, **kwargs):
-        if request.GET.get("formato") and puede(request.user, "exportar"):
+        if request.GET.get("formato") in ("excel", "pdf") and puede(request.user, "exportar"):
             qs = self.get_queryset()
             columnas = ["Folio", "Fecha", "Trabajador", "Núm. empleado", "Centro educativo", "Zona", "Tipo", "Estado", "Correo asignado", "Solicitante"]
             filas = [[s.folio, s.fecha_solicitud.strftime("%d/%m/%Y"), s.trabajador.nombre_completo, s.trabajador.numero_empleado, s.trabajador.centro.nombre,
@@ -147,5 +147,6 @@ class SugerirCorreoView(PermisoMixin, View):
     def get(self, request):
         from django.http import JsonResponse
 
-        trabajador = get_object_or_404(Trabajador, pk=request.GET.get("trabajador"))
+        valor = request.GET.get("trabajador", "")
+        trabajador = get_object_or_404(Trabajador, pk=int(valor) if valor.isdigit() else -1)
         return JsonResponse({"correo": sugerir_correo(trabajador), "tiene_correo": trabajador.correo_institucional or ""})

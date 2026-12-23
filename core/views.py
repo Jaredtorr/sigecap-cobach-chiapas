@@ -142,12 +142,12 @@ class UsuarioFormView(PermisoMixin, View):
     template_name = "core/usuario_form.html"
 
     def get(self, request, pk=None):
-        usuario = get_object_or_404(User, pk=pk) if pk else None
+        usuario = get_object_or_404(User, pk=pk) if pk is not None else None
         inicial = {"rol": rol_de(usuario) or "Consulta", "area": getattr(getattr(usuario, "perfil", None), "area", "")} if usuario else {"rol": "Consulta"}
         return render(request, self.template_name, {"form": UsuarioForm(instance=usuario, initial=inicial), "usuario": usuario})
 
     def post(self, request, pk=None):
-        usuario = get_object_or_404(User, pk=pk) if pk else None
+        usuario = get_object_or_404(User, pk=pk) if pk is not None else None
         form = UsuarioForm(request.POST, instance=usuario)
         if form.is_valid():
             nuevo_rol = form.cleaned_data["rol"]

@@ -10,6 +10,13 @@ from django.utils import timezone
 from personal.models import Trabajador
 
 
+MAX_DIAS_CURSO = 366
+MAX_SESIONES = 200
+MAX_HORAS = 1000
+MAX_CUPO = 5000
+ANIO_MIN, ANIO_MAX = 2000, 2100
+
+
 class Curso(models.Model):
     """Curso de capacitación impartido por el Departamento."""
 
@@ -36,11 +43,11 @@ class Curso(models.Model):
     fecha_inicio = models.DateField()
     fecha_fin = models.DateField("Fecha de término")
     horario = models.CharField(max_length=120, help_text="Ej. Lunes a viernes de 10:00 a 12:00 h")
-    duracion_horas = models.PositiveIntegerField("Duración (horas)", validators=[MinValueValidator(1)])
+    duracion_horas = models.PositiveIntegerField("Duración (horas)", validators=[MinValueValidator(1), MaxValueValidator(MAX_HORAS)])
     sede = models.CharField("Sede o enlace", max_length=200, blank=True, help_text="Lugar donde se imparte o enlace de la videollamada.")
     responsable = models.CharField(max_length=150, help_text="Persona o área responsable del curso.")
     instructor = models.CharField("Instructor(a)", max_length=150)
-    cupo = models.PositiveIntegerField("Cupo máximo", null=True, blank=True, help_text="Vacío = sin límite.")
+    cupo = models.PositiveIntegerField("Cupo máximo", null=True, blank=True, validators=[MinValueValidator(1), MaxValueValidator(MAX_CUPO)], help_text="Vacío = sin límite.")
     dirigido_a = models.CharField(
         "Dirigido a", max_length=15, default="TODOS",
         choices=[("TODOS", "Todo el personal"), ("DOCENTE", "Personal docente"), ("ADMINISTRATIVO", "Personal administrativo")],
@@ -63,8 +70,14 @@ class Curso(models.Model):
         return f"{self.clave} · {self.nombre}"
 
     def clean(self):
-        if self.fecha_inicio and self.fecha_fin and self.fecha_fin < self.fecha_inicio:
-            raise ValidationError({"fecha_fin": "La fecha de término no puede ser anterior a la de inicio."})
+        if self.fecha_inicio and self.fecha_fin:
+            if self.fecha_fin < self.fecha_inicio:
+                raise ValidationError({"fecha_fin": "La fecha de término no puede ser anterior a la de inicio."})
+            # Límite razonable: evita errores de captura (año 9999) y que se generen miles de sesiones.
+            if (self.fecha_fin - self.fecha_inicio).days > MAX_DIAS_CURSO:
+                raise ValidationError({"fecha_fin": f"Un curso no puede durar más de {MAX_DIAS_CURSO} días."})
+        if self.fecha_inicio and not (ANIO_MIN <= self.fecha_inicio.year <= ANIO_MAX):
+            raise ValidationError({"fecha_inicio": f"Indica un año entre {ANIO_MIN} y {ANIO_MAX}."})
 
     def save(self, *args, **kwargs):
         if not self.clave:
@@ -95,14 +108,16 @@ class Curso(models.Model):
         return f"{self.fecha_inicio:%d/%m/%Y} al {self.fecha_fin:%d/%m/%Y}"
 
     def generar_sesiones(self, dias_semana: list[int]) -> int:
-        """Crea una sesión por cada día del periodo que caiga en `dias_semana` (0 = lunes)."""
-        creadas, dia = 0, self.fecha_inicio
-        while dia <= self.fecha_fin:
-            if dia.weekday() in dias_semana:
-                _, nueva = Sesion.objects.get_or_create(curso=self, fecha=dia)
-                creadas += int(nueva)
+        """Crea una sesión por cada día del periodo que caiga en `dias_semana` (0 = lunes). Tope: MAX_SESIONES."""
+        existentes = set(self.sesiones.values_list("fecha", flat=True))
+        lugares = MAX_SESIONES - len(existentes)
+        nuevas, dia = [], self.fecha_inicio
+        while dia <= self.fecha_fin and len(nuevas) < lugares:
+            if dia.weekday() in dias_semana and dia not in existentes:
+                nuevas.append(Sesion(curso=self, fecha=dia))
             dia += timedelta(days=1)
-        return creadas
+        Sesion.objects.bulk_create(nuevas, ignore_conflicts=True)
+        return len(nuevas)
 
 
 class Sesion(models.Model):

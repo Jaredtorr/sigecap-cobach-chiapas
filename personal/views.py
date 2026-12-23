@@ -49,7 +49,7 @@ class TrabajadorListView(PermisoMixin, ListView):
         return self.filtro.filtrar(qs) if self.request.GET else qs.filter(activo=True)
 
     def get(self, request, *args, **kwargs):
-        if request.GET.get("formato"):
+        if request.GET.get("formato") in ("excel", "pdf"):
             if not puede(request.user, "exportar"):
                 messages.error(request, "No tienes permiso para exportar.")
                 return redirect("personal:lista")
@@ -159,6 +159,9 @@ class PlantillaPadronView(PermisoMixin, View):
         return response
 
 
+MAX_FILAS_IMPORTACION = 10000
+
+
 class ImportarPadronView(PermisoMixin, View):
     permiso = "editar"
     template_name = "personal/importar.html"
@@ -181,7 +184,14 @@ class ImportarPadronView(PermisoMixin, View):
 
         centros = {c.clave.upper(): c for c in CentroEducativo.objects.all()}
         creados, actualizados, errores = 0, 0, []
-        filas = list(ws.iter_rows(min_row=2, values_only=True))
+        # Tope de filas por archivo: protege al servidor de archivos enormes (se puede importar en varias partes).
+        filas = []
+        for fila in ws.iter_rows(min_row=2, values_only=True):
+            if any(v not in (None, "") for v in fila):
+                filas.append(fila)
+                if len(filas) > MAX_FILAS_IMPORTACION:
+                    form.add_error("archivo", f"El archivo tiene más de {MAX_FILAS_IMPORTACION:,} filas. Divídelo en varios archivos.")
+                    return render(request, self.template_name, {"form": form})
         with transaction.atomic():
             for n, fila in enumerate(filas, start=2):
                 valores = [("" if v is None else str(v).strip()) for v in (list(fila) + [None] * 11)[:11]]
@@ -230,11 +240,11 @@ class _CatalogoFormView(PermisoMixin, View):
     titulo = ""
 
     def get(self, request, pk=None):
-        obj = get_object_or_404(self.model, pk=pk) if pk else None
+        obj = get_object_or_404(self.model, pk=pk) if pk is not None else None
         return render(request, "personal/catalogo_form.html", {"form": self.form_class(instance=obj), "titulo": self.titulo, "obj": obj})
 
     def post(self, request, pk=None):
-        obj = get_object_or_404(self.model, pk=pk) if pk else None
+        obj = get_object_or_404(self.model, pk=pk) if pk is not None else None
         if request.POST.get("eliminar") and obj:
             try:
                 obj.delete()
